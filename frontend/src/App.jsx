@@ -108,7 +108,7 @@ export default function App() {
 
       if (runRes.ok) {
         const data = await runRes.json();
-        const modelTurn = [...data].reverse().find(turn => turn.role === 'model');
+        const modelTurn = [...data].reverse().find(turn => turn.content && turn.content.role === 'model');
         if (modelTurn && modelTurn.content && modelTurn.content.parts) {
           const text = modelTurn.content.parts.find(p => p.text)?.text;
           setAgentExplanation(text || 'No response text.');
@@ -1271,7 +1271,7 @@ Please break down the vocabulary, kanji, grammar rules, and particle usage to he
 
                 if (runRes.ok) {
                   const data = await runRes.json();
-                  const modelTurn = [...data].reverse().find(turn => turn.role === 'model');
+                  const modelTurn = [...data].reverse().find(turn => turn.content && turn.content.role === 'model');
                   if (modelTurn && modelTurn.content && modelTurn.content.parts) {
                     const replyText = modelTurn.content.parts.find(p => p.text)?.text;
                     setChatMessages(prev => [...prev, { role: 'model', parts: [{ text: replyText || 'No reply.' }] }]);
