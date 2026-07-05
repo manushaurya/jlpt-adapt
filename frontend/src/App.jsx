@@ -710,7 +710,6 @@ Please break down the vocabulary, kanji, grammar rules, and particle usage to he
           </div>
         </section>
       )}
-      )}
 
       {screen === 'TRANSITION' && (
         <section id="transition-screen">
