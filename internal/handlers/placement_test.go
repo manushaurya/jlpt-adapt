@@ -68,7 +68,7 @@ func TestPlacementFlow(t *testing.T) {
 	handler := &PlacementHandler{DB: database}
 
 	// 1. Test POST /placement/start
-	reqStart := StartRequest{ExpectedLevel: "N5"}
+	reqStart := StartRequest{ExpectedLevel: "N4"}
 	bodyStart, _ := json.Marshal(reqStart)
 	req, _ := http.NewRequest("POST", "/placement/start", bytes.NewBuffer(bodyStart))
 	rr := httptest.NewRecorder()

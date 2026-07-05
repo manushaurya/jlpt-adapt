@@ -334,6 +334,48 @@ func (db *DB) SeedMockDataIfEmpty() error {
 		})
 	}
 
+	// 4. Kana (Hiragana & Katakana) Items (20 items, N5 level, lower difficulty ~ -3.0)
+	kanaItems := []struct {
+		Question     string
+		Choices      []string
+		CorrectIndex int
+		Difficulty   float64
+	}{
+		{"What is the correct Romaji reading for the Hiragana character 「あ」?", []string{"o", "a", "u", "e"}, 1, -3.1},
+		{"What is the correct Romaji reading for the Hiragana character 「か」?", []string{"ka", "ta", "sa", "na"}, 0, -3.0},
+		{"What is the correct Romaji reading for the Hiragana character 「し」?", []string{"chi", "tsu", "shi", "hi"}, 2, -2.9},
+		{"What is the correct Romaji reading for the Hiragana character 「つ」?", []string{"su", "tsu", "tu", "chi"}, 1, -2.8},
+		{"What is the correct Romaji reading for the Hiragana character 「ね」?", []string{"re", "wa", "ne", "me"}, 2, -2.9},
+		{"What is the correct Romaji reading for the Hiragana character 「は」?", []string{"ha", "ho", "ma", "ke"}, 0, -3.0},
+		{"What is the correct Romaji reading for the Hiragana character 「よ」?", []string{"yu", "yo", "ya", "o"}, 1, -2.9},
+		{"What is the correct Romaji reading for the Hiragana character 「ん」?", []string{"n", "m", "u", "o"}, 0, -3.2},
+		{"What is the correct Romaji reading for the Katakana character 「ア」?", []string{"o", "a", "u", "i"}, 1, -3.1},
+		{"What is the correct Romaji reading for the Katakana character 「カ」?", []string{"ka", "ga", "ki", "ku"}, 0, -3.0},
+		{"What is the correct Romaji reading for the Katakana character 「シ」?", []string{"shi", "tsu", "so", "n"}, 0, -2.8},
+		{"What is the correct Romaji reading for the Katakana character 「ツ」?", []string{"shi", "tsu", "so", "n"}, 1, -2.7},
+		{"What is the correct Romaji reading for the Katakana character 「ネ」?", []string{"nu", "ne", "re", "me"}, 1, -2.9},
+		{"What is the correct Romaji reading for the Katakana character 「ハ」?", []string{"ha", "ba", "pa", "ho"}, 0, -3.0},
+		{"What is the correct Romaji reading for the Katakana character 「ヨ」?", []string{"yo", "ko", "ro", "yu"}, 0, -2.9},
+		{"What is the correct Romaji reading for the Katakana character 「ン」?", []string{"so", "n", "shi", "tsu"}, 1, -2.8},
+		{"What is the correct reading for the word 「すし」?", []string{"sashi", "sushi", "sose", "suse"}, 1, -3.0},
+		{"What is the correct reading for the word 「てんぷら」?", []string{"tempura", "tamago", "tonkatsu", "takoyaki"}, 0, -2.9},
+		{"What is the correct reading for the word 「さくら」?", []string{"sakana", "sakura", "samurai", "sayonara"}, 1, -3.1},
+		{"What is the correct reading for the Katakana word 「カメラ」?", []string{"kamera", "karera", "katachi", "kanojo"}, 0, -2.8},
+	}
+
+	for _, k := range kanaItems {
+		items = append(items, Item{
+			Domain:      "kana",
+			JLPTLevel:   "N5",
+			DifficultyB: k.Difficulty,
+			Content: ItemContent{
+				Question:     k.Question,
+				Choices:      k.Choices,
+				CorrectIndex: k.CorrectIndex,
+			},
+		})
+	}
+
 	return db.SeedItems(items)
 }
 

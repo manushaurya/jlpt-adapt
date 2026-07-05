@@ -108,6 +108,9 @@ func (h *PlacementHandler) Start(w http.ResponseWriter, r *http.Request) {
 	}
 
 	firstDomain := "vocab"
+	if strings.ToUpper(req.ExpectedLevel) == "N5" {
+		firstDomain = "kana"
+	}
 	initialTheta := getInitialTheta(req.ExpectedLevel)
 
 	// Fetch unused items for this domain
@@ -270,6 +273,8 @@ func (h *PlacementHandler) Answer(w http.ResponseWriter, r *http.Request) {
 
 		// Move to next domain
 		switch domain {
+		case "kana":
+			nextDomain = "vocab"
 		case "vocab":
 			nextDomain = "kanji"
 		case "kanji":
@@ -330,6 +335,8 @@ func (h *PlacementHandler) Answer(w http.ResponseWriter, r *http.Request) {
 			}
 
 			switch domain {
+			case "kana":
+				nextDomain = "vocab"
 			case "vocab":
 				nextDomain = "kanji"
 			case "kanji":

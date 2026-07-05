@@ -26,6 +26,7 @@ export default function App() {
 
   // SRS / Dashboard variables
   const [dashboardStats, setDashboardStats] = useState({
+    kana: { total_items: 0, mastered_count: 0, learning_count: 0, due_today: 0 },
     vocab: { total_items: 0, mastered_count: 0, learning_count: 0, due_today: 0 },
     kanji: { total_items: 0, mastered_count: 0, learning_count: 0, due_today: 0 },
     grammar: { total_items: 0, mastered_count: 0, learning_count: 0, due_today: 0 },
@@ -82,7 +83,7 @@ export default function App() {
     setLoading(true);
     try {
       // Load stats for all domains
-      const domains = ['vocab', 'kanji', 'grammar'];
+      const domains = ['kana', 'vocab', 'kanji', 'grammar'];
       const stats = {};
       for (const d of domains) {
         const res = await fetch(`${API_BASE}/progress/${d}`, { headers: getHeaders() });
@@ -497,7 +498,7 @@ export default function App() {
         <section id="transition-screen">
           <h1>Section Completed!</h1>
           <p className="subtitle">
-            Let's proceed to the <strong>{currentDomain}</strong> section.
+            Let's proceed to the <strong style={{ textTransform: 'capitalize' }}>{currentDomain}</strong> section.
           </p>
           <button id="continue-btn" className="btn btn-primary" onClick={() => setScreen('TESTING')}>
             Start {currentDomain} Section
@@ -619,6 +620,7 @@ export default function App() {
           <div className="domain-result-card">
             <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '16px' }}>
               <select className="input-field" style={{ flex: '1', minWidth: '120px', marginBottom: 0 }} value={explorerDomain} onChange={(e) => setExplorerDomain(e.target.value)}>
+                <option value="kana">Kana (Hiragana/Katakana)</option>
                 <option value="vocab">Vocabulary</option>
                 <option value="kanji">Kanji</option>
                 <option value="grammar">Grammar</option>

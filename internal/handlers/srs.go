@@ -69,7 +69,7 @@ func (h *SRSHandler) Due(w http.ResponseWriter, r *http.Request) {
 	}
 
 	domain := r.URL.Query().Get("domain")
-	if domain != "vocab" && domain != "kanji" && domain != "grammar" {
+	if domain != "kana" && domain != "vocab" && domain != "kanji" && domain != "grammar" {
 		http.Error(w, "Invalid or missing domain parameter", http.StatusBadRequest)
 		return
 	}
@@ -163,7 +163,7 @@ func (h *SRSHandler) Progress(w http.ResponseWriter, r *http.Request) {
 	}
 
 	domain := pathParts[1]
-	if domain != "vocab" && domain != "kanji" && domain != "grammar" {
+	if domain != "kana" && domain != "vocab" && domain != "kanji" && domain != "grammar" {
 		http.Error(w, "Invalid domain", http.StatusBadRequest)
 		return
 	}
