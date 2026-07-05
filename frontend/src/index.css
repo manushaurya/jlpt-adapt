@@ -37,25 +37,25 @@
 }
 
 body[data-theme="light"] {
-  --bg-main: #f8fafc;
-  --bg-card: rgba(255, 255, 255, 0.85);
-  --bg-card-hover: rgba(255, 255, 255, 0.95);
+  --bg-main: #f8fafc !important;
+  --bg-card: rgba(255, 255, 255, 0.85) !important;
+  --bg-card-hover: rgba(255, 255, 255, 0.95) !important;
   
-  --border: rgba(15, 23, 42, 0.08);
-  --border-focus: rgba(139, 92, 246, 0.6);
+  --border: rgba(15, 23, 42, 0.08) !important;
+  --border-focus: rgba(139, 92, 246, 0.6) !important;
   
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
+  --text-primary: #0f172a !important;
+  --text-secondary: #475569 !important;
+  --text-muted: #64748b !important;
 
-  --color-accent: #8b5cf6;
-  --color-accent-glow: rgba(139, 92, 246, 0.15);
-  --color-success: #059669;
-  --color-error: #dc2626;
+  --color-accent: #8b5cf6 !important;
+  --color-accent-glow: rgba(139, 92, 246, 0.15) !important;
+  --color-success: #059669 !important;
+  --color-error: #dc2626 !important;
 
-  --gradient-accent: linear-gradient(135deg, #8b5cf6 0%, #4f46e5 100%);
-  --shadow-lg: 0 20px 25px -5px rgba(15, 23, 42, 0.08), 0 10px 10px -5px rgba(15, 23, 42, 0.04);
-  --shadow-glow: 0 0 20px rgba(139, 92, 246, 0.15);
+  --gradient-accent: linear-gradient(135deg, #8b5cf6 0%, #4f46e5 100%) !important;
+  --shadow-lg: 0 20px 25px -5px rgba(15, 23, 42, 0.08), 0 10px 10px -5px rgba(15, 23, 42, 0.04) !important;
+  --shadow-glow: 0 0 20px rgba(139, 92, 246, 0.15) !important;
   
   background-image: 
     radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.06) 0px, transparent 50%),
