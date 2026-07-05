@@ -72,7 +72,7 @@ export default function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'dark');
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
+    document.body.setAttribute('data-theme', theme);
     localStorage.setItem('theme', theme);
   }, [theme]);
 
@@ -80,13 +80,13 @@ export default function App() {
     const observer = new MutationObserver((mutations) => {
       mutations.forEach((mutation) => {
         if (mutation.attributeName === 'data-theme') {
-          const val = document.documentElement.getAttribute('data-theme');
-          console.log('DOM MUTATION OBSERVER: html data-theme attribute changed to:', val);
+          const val = document.body.getAttribute('data-theme');
+          console.log('DOM MUTATION OBSERVER: body data-theme attribute changed to:', val);
           console.trace('Trace of data-theme mutation:');
         }
       });
     });
-    observer.observe(document.documentElement, { attributes: true });
+    observer.observe(document.body, { attributes: true });
     return () => observer.disconnect();
   }, []);
 
