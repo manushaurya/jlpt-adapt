@@ -550,7 +550,9 @@ export default function App() {
   return (
     <main className="app-card animate-fade-in" style={{ position: 'relative' }}>
       <button 
-        onClick={() => {
+        type="button"
+        onClick={(e) => {
+          e.preventDefault();
           console.log('Theme toggle clicked!');
           setTheme(prev => {
             const next = prev === 'dark' ? 'light' : 'dark';
