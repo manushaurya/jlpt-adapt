@@ -7,6 +7,7 @@ import (
 
 	"jlpt-sensai/internal/db"
 	"jlpt-sensai/internal/handlers"
+	"jlpt-sensai/internal/mcp"
 	"jlpt-sensai/internal/middleware"
 )
 
@@ -65,6 +66,13 @@ func main() {
 	// Seed database with mock questions if empty
 	if err := database.SeedMockDataIfEmpty(); err != nil {
 		log.Fatalf("Failed to seed database: %v", err)
+	}
+
+	// Check if running as an MCP Server
+	if len(os.Args) > 1 && os.Args[1] == "mcp" {
+		server := mcp.NewServer(database)
+		server.Start()
+		return
 	}
 
 	placementHandler := &handlers.PlacementHandler{DB: database}
