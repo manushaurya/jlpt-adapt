@@ -36,7 +36,7 @@
   box-sizing: border-box;
 }
 
-html[data-theme="light"] {
+:root[data-theme="light"] {
   --bg-main: #f8fafc;
   --bg-card: rgba(255, 255, 255, 0.85);
   --bg-card-hover: rgba(255, 255, 255, 0.95);
@@ -58,27 +58,27 @@ html[data-theme="light"] {
   --shadow-glow: 0 0 20px rgba(139, 92, 246, 0.15);
 }
 
-html[data-theme="light"] body {
+:root[data-theme="light"] body {
   background-image: 
     radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.06) 0px, transparent 50%),
     radial-gradient(at 100% 100%, rgba(168, 85, 247, 0.06) 0px, transparent 50%);
 }
 
-html[data-theme="light"] h1 {
+:root[data-theme="light"] h1 {
   background: linear-gradient(to right, #0f172a, #8b5cf6);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
-html[data-theme="light"] .input-field {
+:root[data-theme="light"] .input-field {
   background: rgba(15, 23, 42, 0.02);
 }
 
-html[data-theme="light"] .choice-btn {
+:root[data-theme="light"] .choice-btn {
   background: rgba(15, 23, 42, 0.02);
 }
 
-html[data-theme="light"] .choice-btn:hover:not(.correct):not(.incorrect):not(.disabled) {
+:root[data-theme="light"] .choice-btn:hover:not(.correct):not(.incorrect):not(.disabled) {
   background: rgba(15, 23, 42, 0.05);
 }
 
