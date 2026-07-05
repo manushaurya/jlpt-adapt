@@ -1,0 +1,24 @@
+# Sensitive files to exclude from source control
+implementation.md
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+*.env
+
+# Local development files / IDEs
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+
+# Node modules / dependencies (if applicable)
+node_modules/
+dist/
+build/
+.npm
+.eslintcache
