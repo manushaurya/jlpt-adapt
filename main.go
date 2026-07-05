@@ -74,6 +74,7 @@ func main() {
 
 	// Placement API endpoints
 	mux.HandleFunc("/placement/start", placementHandler.Start)
+	mux.HandleFunc("/placement/kana/answer", placementHandler.Answer)
 	mux.HandleFunc("/placement/vocab/answer", placementHandler.Answer)
 	mux.HandleFunc("/placement/kanji/answer", placementHandler.Answer)
 	mux.HandleFunc("/placement/grammar/answer", placementHandler.Answer)
