@@ -204,56 +204,134 @@ func (db *DB) SeedMockDataIfEmpty() error {
 	}
 
 	var items []Item
-	levels := []struct {
-		name  string
-		theta float64
+
+	// 1. Vocabulary Items (20 items, distributed N5 to N2)
+	vocabItems := []struct {
+		Question     string
+		Choices      []string
+		CorrectIndex int
+		Level        string
+		Difficulty   float64
 	}{
-		{"N5", -2.0},
-		{"N4", -1.0},
-		{"N3", 0.0},
-		{"N2", 1.0},
+		{"What is the meaning of the word 「食べる」 (taberu)?", []string{"To eat", "To drink", "To read", "To sleep"}, 0, "N5", -2.1},
+		{"What is the meaning of the word 「水」 (mizu)?", []string{"Fire", "Water", "Wood", "Gold"}, 1, "N5", -1.9},
+		{"What is the meaning of the word 「本」 (hon)?", []string{"Car", "Pen", "Book", "Map"}, 2, "N5", -1.8},
+		{"What is the meaning of the word 「先生」 (sensei)?", []string{"Student", "Teacher", "Doctor", "Driver"}, 1, "N5", -2.0},
+		{"What is the meaning of the word 「美味しい」 (oishii)?", []string{"Beautiful", "Expensive", "Delicious", "Spicy"}, 2, "N5", -1.7},
+		{"What is the meaning of the word 「車」 (kuruma)?", []string{"Bicycle", "Train", "Airplane", "Car"}, 3, "N4", -1.1},
+		{"What is the meaning of the word 「新しい」 (atarashii)?", []string{"New", "Old", "Interesting", "Difficult"}, 0, "N4", -0.9},
+		{"What is the meaning of the word 「安い」 (yasui)?", []string{"Expensive", "Cheap", "Quiet", "Safe"}, 1, "N4", -1.0},
+		{"What is the meaning of the word 「図書館」 (toshokan)?", []string{"Post office", "School", "Library", "Hospital"}, 2, "N4", -1.2},
+		{"What is the meaning of the word 「準備」 (junbi)?", []string{"Cleaning", "Cooking", "Departure", "Preparation"}, 3, "N3", -0.1},
+		{"What is the meaning of the word 「複雑」 (fukuzatsu)?", []string{"Complex", "Simple", "Beautiful", "Clean"}, 0, "N3", 0.1},
+		{"What is the meaning of the word 「興味」 (kyoumi)?", []string{"Dislike", "Interest", "Hobby", "Future"}, 1, "N3", 0.0},
+		{"What is the meaning of the word 「相談」 (soudan)?", []string{"Agreement", "Decision", "Consultation", "Apology"}, 2, "N3", -0.2},
+		{"What is the meaning of the word 「発表」 (happyou)?", []string{"Discovery", "Explanation", "Promise", "Announcement / Presentation"}, 3, "N3", 0.2},
+		{"What is the meaning of the word 「影響」 (eikyou)?", []string{"Influence", "Decision", "Relationship", "Atmosphere"}, 0, "N2", 1.1},
+		{"What is the meaning of the word 「貴重」 (kichou)?", []string{"Common", "Valuable / Precious", "Dangerous", "Lively"}, 1, "N2", 0.9},
+		{"What is the meaning of the word 「慎重」 (shinchou)?", []string{"Careless", "Polite", "Cautious", "Serious"}, 2, "N2", 1.0},
+		{"What is the meaning of the word 「抽象的」 (chuushouteki)?", []string{"Concrete", "Detailed", "General", "Abstract"}, 3, "N2", 1.2},
+		{"What is the meaning of the word 「改善」 (kaizen)?", []string{"Improvement", "Deterioration", "Maintenance", "Abolition"}, 0, "N2", 0.8},
+		{"What is the meaning of the word 「把握」 (haoku)?", []string{"Rejection", "Grasp / Understanding", "Expansion", "Creation"}, 1, "N2", 1.3},
 	}
 
-	// Generate 20 items per domain
-	domains := []string{"vocab", "kanji", "grammar"}
-	for _, domain := range domains {
-		for i := 0; i < 20; i++ {
-			// Alternate levels
-			lvlStruct := levels[i%len(levels)]
-			// Add slight jitter
-			jitter := -0.2 + (float64(i%5) * 0.1) // ranges from -0.2 to +0.2
-			diff := lvlStruct.theta + jitter
+	for _, v := range vocabItems {
+		items = append(items, Item{
+			Domain:      "vocab",
+			JLPTLevel:   v.Level,
+			DifficultyB: v.Difficulty,
+			Content: ItemContent{
+				Question:     v.Question,
+				Choices:      v.Choices,
+				CorrectIndex: v.CorrectIndex,
+			},
+		})
+	}
 
-			var q string
-			var choices []string
-			var correctIdx int
+	// 2. Kanji Items (20 items, distributed N5 to N2)
+	kanjiItems := []struct {
+		Question     string
+		Choices      []string
+		CorrectIndex int
+		Level        string
+		Difficulty   float64
+	}{
+		{"Select the correct kanji for 「やま」 (mountain):", []string{"山", "川", "石", "田"}, 0, "N5", -2.0},
+		{"Select the correct kanji for 「かわ」 (river):", []string{"山", "川", "水", "林"}, 1, "N5", -1.9},
+		{"Select the correct reading of the kanji 「水」:", []string{"ひ (hi)", "つち (tsuchi)", "みず (mizu)", "かね (kane)"}, 2, "N5", -1.8},
+		{"Select the correct kanji for 「ひと」 (person):", []string{"入", "八", "大", "人"}, 3, "N5", -2.1},
+		{"Select the correct reading of the kanji 「車」:", []string{"くるま (kuruma)", "でんしゃ (densha)", "じてんしゃ (jitensha)", "ふね (fune)"}, 0, "N5", -1.7},
+		{"Select the correct reading of the kanji 「病院」 (hospital):", []string{"びよういん (biyouin)", "びょういん (byouin)", "えき (eki)", "こうえん (kouen)"}, 1, "N4", -1.0},
+		{"Select the correct kanji for 「しんぶん」 (newspaper):", []string{"新文", "聞新", "新聞", "親分"}, 2, "N4", -0.9},
+		{"Select the correct reading of the kanji 「地下鉄」 (subway):", []string{"ちかどう (chikadou)", "じしん (jishin)", "でんしゃ (densha)", "ちかてつ (chikatetsu)"}, 3, "N4", -1.1},
+		{"Select the correct kanji for 「しゃしん」 (photo):", []string{"写真", "写真", "真写", "新写"}, 1, "N4", -1.2},
+		{"Select the correct reading of the kanji 「技術」 (technology):", []string{"ぎじゅつ (gijutsu)", "びじゅつ (bijutsu)", "かがく (kagaku)", "ほうほう (houhou)"}, 0, "N3", 0.0},
+		{"Select the correct kanji for 「けいけん」 (experience):", []string{"径見", "経験", "経件", "景験"}, 1, "N3", 0.1},
+		{"Select the correct reading of the kanji 「法律」 (law):", []string{"きそく (kisoku)", "けんぽう (kenpou)", "ほうりつ (houritsu)", "せいじ (seiji)"}, 2, "N3", -0.1},
+		{"Select the correct kanji for 「かんきょう」 (environment):", []string{"関係", "状況", "背景", "環境"}, 3, "N3", 0.2},
+		{"Select the correct reading of the kanji 「歴史」 (history):", []string{"れきし (rekishi)", "れきしん (rekishin)", "りれき (rireki)", "きろく (kiroku)"}, 0, "N3", -0.2},
+		{"Select the correct kanji for 「きじゅん」 (standard):", []string{"基準", "規準", "規則", "規格"}, 0, "N2", 1.0},
+		{"Select the correct reading of the kanji 「組織」 (organization):", []string{"くみたて (kumitate)", "そしき (soshiki)", "こうぞう (kouzou)", "けいかく (keikaku)"}, 1, "N2", 0.9},
+		{"Select the correct kanji for 「ふきゅう」 (diffusion / spread):", []string{"普通", "分配", "普及", "発展"}, 2, "N2", 1.1},
+		{"Select the correct reading of the kanji 「資源」 (resources):", []string{"げんりょう (genryou)", "さんぎょう (sangyou)", "ざいりょう (zairyou)", "しげん (shigen)"}, 3, "N2", 0.8},
+		{"Select the correct kanji for 「ていきょう」 (offer / provision):", []string{"提供", "提案", "提出", "提示"}, 0, "N2", 1.2},
+		{"Select the correct reading of the kanji 「権利」 (rights):", []string{"けんげん (kengen)", "けんり (kenri)", "ぎむ (gimu)", "しゅちょう (shuchou)"}, 1, "N2", 1.3},
+	}
 
-			switch domain {
-			case "vocab":
-				q = fmt.Sprintf("What is the meaning of [Word-%s-%d]?", lvlStruct.name, i+1)
-				choices = []string{"Meaning A (Correct)", "Meaning B", "Meaning C", "Meaning D"}
-				correctIdx = 0
-			case "kanji":
-				q = fmt.Sprintf("What is the correct reading or kanji representation for [Kanji-%s-%d]?", lvlStruct.name, i+1)
-				choices = []string{"Option 1", "Option 2 (Correct)", "Option 3", "Option 4"}
-				correctIdx = 1
-			case "grammar":
-				q = fmt.Sprintf("Select the correct particle or grammar structure for [Grammar-%s-%d]?", lvlStruct.name, i+1)
-				choices = []string{"Option 1", "Option 2", "Option 3 (Correct)", "Option 4"}
-				correctIdx = 2
-			}
+	for _, k := range kanjiItems {
+		items = append(items, Item{
+			Domain:      "kanji",
+			JLPTLevel:   k.Level,
+			DifficultyB: k.Difficulty,
+			Content: ItemContent{
+				Question:     k.Question,
+				Choices:      k.Choices,
+				CorrectIndex: k.CorrectIndex,
+			},
+		})
+	}
 
-			items = append(items, Item{
-				Domain:      domain,
-				JLPTLevel:   lvlStruct.name,
-				DifficultyB: diff,
-				Content: ItemContent{
-					Question:     q,
-					Choices:      choices,
-					CorrectIndex: correctIdx,
-				},
-			})
-		}
+	// 3. Grammar Items (20 items, distributed N5 to N2)
+	grammarItems := []struct {
+		Question     string
+		Choices      []string
+		CorrectIndex int
+		Level        string
+		Difficulty   float64
+	}{
+		{"Select the correct particle: 私はりんご ___ 食べます。", []string{"を (wo)", "が (ga)", "に (ni)", "で (de)"}, 0, "N5", -2.0},
+		{"Select the correct particle: 図書館 ___ 本を読みます。", []string{"へ (he)", "で (de)", "に (ni)", "を (wo)"}, 1, "N5", -1.9},
+		{"Select the correct particle: 机の上 ___ 猫がいます。", []string{"が (ga)", "を (wo)", "に (ni)", "で (de)"}, 2, "N5", -1.8},
+		{"Select the correct particle: これは私 ___ 本です。", []string{"は (wa)", "が (ga)", "も (mo)", "の (no)"}, 3, "N5", -2.1},
+		{"Select the correct particle: 明日京都 ___ 行きます。", []string{"へ (he)", "で (de)", "を (wo)", "から (kara)"}, 0, "N5", -1.7},
+		{"Choose the correct form: ここでタバコを ___ ください。", []string{"吸わなくて (suwanakute)", "吸わないで (suwanaide)", "吸うの (suu no)", "吸うな (suu na)"}, 1, "N4", -1.0},
+		{"Select the correct grammar construct: 彼は日本語が少ししか ___ 。", []string{"話します (hanashimasu)", "話せます (hanasemasu)", "話せません (hanasemasen)", "話す (hanasu)"}, 2, "N4", -0.9},
+		{"Select the correct particle: 姉 ___ ピアノを教えてもらいました。", []string{"を (wo)", "が (ga)", "で (de)", "に (ni)"}, 3, "N4", -1.1},
+		{"Choose the correct form: 雨が ___ そうです。", []string{"降り (furi)", "降る (furu)", "降って (futte)", "降らない (furanai)"}, 0, "N4", -1.2},
+		{"Select the correct grammar structure: 先生、この本を ___ いただけませんか。", []string{"貸して (kashite)", "お貸し (okashi)", "貸す (kasu)", "貸されて (kasarete)"}, 0, "N3", 0.0},
+		{"Select the correct phrase: 彼はまるで子供の ___ 泣いている。", []string{"そうだ (sou da)", "ようだ (you da)", "みたい (mitai)", "らしい (rashii)"}, 1, "N3", 0.1},
+		{"Select the correct construct: 疲れたときは ___ に限る。", []string{"寝て (nete)", "寝た (neta)", "寝る (neru)", "寝ない (nenai)"}, 2, "N3", -0.1},
+		{"Select the correct phrase: 地震 ___ 電車が止まりました。", []string{"ので (node)", "から (kara)", "ため (tame)", "によって (ni yotte)"}, 3, "N3", 0.2},
+		{"Select the correct structure: 日本に来た ___ は、日本語を話したい。", []string{"からには (kara ni wa)", "わけには (wake ni wa)", "ついでに (tsuide ni)", "かわりに (kawari ni)"}, 0, "N2", 1.0},
+		{"Select the correct grammar: 試験の結果に ___ 一喜一憂するな。", []string{"ついて (tsuite)", "よって (yotte)", "対して (taishite)", "伴って (tomonatte)"}, 1, "N2", 0.9},
+		{"Select the correct structure: 彼女の歌声は聞く人を感動させ ___ 。", []string{"えない (enai)", "ないではいられない (naide wa irarenai)", "ずにはおかない (zu ni wa okanai)", "かねない (kanenai)"}, 2, "N2", 1.1},
+		{"Select the correct phrase: 知っている ___ 、彼に聞いてみます。", []string{"わけがない (wake ga nai)", "わけにはいかない (wake ni wa ikanai)", "わけではない (wake de wa nai)", "かぎり (kagiri)"}, 3, "N2", 0.8},
+		{"Select the correct construct: 薬を飲み ___ 、一向に良くならない。", []string{"つつも (tsutsu mo)", "ながらも (nagara mo)", "つつある (tsutsu aru)", "がてら (gatera)"}, 0, "N2", 1.2},
+		{"Select the correct phrase: 天候 ___ 、イベントは中止になります。", []string{"により (ni yori)", "次第で (shidai de)", "を問わず (wo towazu)", "にかけては (ni kakete wa)"}, 1, "N2", 1.3},
+		{"Select the correct construct: 彼は学者 ___ 優れた人物だ。", []string{"として (toshite)", "にとっては (ni totte wa)", "にしては (ni shite wa)", "とともに (to tomo ni)"}, 0, "N3", -0.2},
+	}
+
+	for _, g := range grammarItems {
+		items = append(items, Item{
+			Domain:      "grammar",
+			JLPTLevel:   g.Level,
+			DifficultyB: g.Difficulty,
+			Content: ItemContent{
+				Question:     g.Question,
+				Choices:      g.Choices,
+				CorrectIndex: g.CorrectIndex,
+			},
+		})
 	}
 
 	return db.SeedItems(items)

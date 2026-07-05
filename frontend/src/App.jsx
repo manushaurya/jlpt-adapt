@@ -303,8 +303,14 @@ export default function App() {
     setSrsFeedback({ correct });
     setReviewsDoneInSession(prev => prev + 1);
 
-    // Auto-map correctness to SM2 grade: 4 if correct (Good), 1 if incorrect (Forgot)
-    const grade = correct ? 4 : 1;
+    // Auto-map correctness to SM2 grade: 
+    // 4 if correct (Good), 0 if they clicked the "Don't know" button (Blackout), 1 if incorrect guess.
+    let grade = 1;
+    if (correct) {
+      grade = 4;
+    } else if (choiceIdx === 4) {
+      grade = 0;
+    }
 
     try {
       await fetch(`${API_BASE}/review/submit`, {
@@ -449,7 +455,7 @@ export default function App() {
           </h2>
 
           <div className="choice-list">
-            {currentItem.content.choices.map((choice, idx) => {
+            {[...currentItem.content.choices, "Don't know / 分からない"].map((choice, idx) => {
               let btnClass = '';
               if (selectedIdx !== null) {
                 if (idx === currentItem.content.correct_index) {
@@ -691,7 +697,7 @@ export default function App() {
           </h2>
 
           <div className="choice-list">
-            {reviewQueue[currentReviewIdx].content.choices.map((choice, idx) => {
+            {[...reviewQueue[currentReviewIdx].content.choices, "Don't know / 分からない"].map((choice, idx) => {
               let btnClass = '';
               if (srsSelectedIdx !== null) {
                 if (idx === reviewQueue[currentReviewIdx].content.correct_index) {
