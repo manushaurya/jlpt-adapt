@@ -81,6 +81,37 @@ export default function App() {
     return id;
   };
 
+  const renderMarkdown = (text) => {
+    if (!text) return '';
+    let html = text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
+    // Headers (###, ##, #)
+    html = html.replace(/^### (.*$)/gim, '<h5 style="color:#60a5fa;margin:8px 0 4px 0;font-weight:600;">$1</h5>');
+    html = html.replace(/^## (.*$)/gim, '<h4 style="color:#60a5fa;margin:12px 0 6px 0;font-weight:600;">$1</h4>');
+    html = html.replace(/^# (.*$)/gim, '<h3 style="color:#60a5fa;margin:16px 0 8px 0;font-weight:600;">$1</h3>');
+
+    // Bold (**text**)
+    html = html.replace(/\*\*(.*?)\*\*/g, '<strong style="color:#ffffff;font-weight:700;">$1</strong>');
+
+    // Italic (*text*)
+    html = html.replace(/\*(.*?)\*/g, '<em style="font-style:italic;">$1</em>');
+
+    // Code inline (`code`)
+    html = html.replace(/`(.*?)`/g, '<code style="background:rgba(255,255,255,0.08);padding:2px 6px;border-radius:4px;font-family:monospace;font-size:12px;color:#fca5a5;">$1</code>');
+
+    // Bullet points
+    html = html.replace(/^\s*[-*]\s+(.*$)/gim, '<li style="margin-left:16px;list-style-type:disc;padding:2px 0;">$1</li>');
+
+    // Handle line breaks
+    html = html.replace(/\n\n/g, '<div style="margin-bottom:12px;"></div>');
+    html = html.replace(/\n/g, '<br/>');
+
+    return <div dangerouslySetInnerHTML={{ __html: html }} />;
+  };
+
   const askAgent = async (promptText) => {
     setAgentLoading(true);
     setAgentExplanation(null);
@@ -663,7 +694,7 @@ Please break down the vocabulary, kanji, grammar rules, and particle usage to he
               {agentExplanation && (
                 <div className="agent-explanation-box animate-fade-in" style={{ background: 'rgba(30, 41, 59, 0.5)', border: '1px solid rgba(147, 197, 253, 0.15)', borderRadius: '12px', padding: '16px', marginTop: '16px', color: '#e2e8f0', fontSize: '14px', lineHeight: '1.6', textAlign: 'left' }}>
                   <h4 style={{ margin: '0 0 8px 0', color: '#60a5fa', display: 'flex', alignItems: 'center', gap: '6px' }}>🎓 Study Sensei Explanation</h4>
-                  <div style={{ whiteSpace: 'pre-wrap' }}>{agentExplanation}</div>
+                  <div>{renderMarkdown(agentExplanation)}</div>
                 </div>
               )}
             </div>
@@ -1008,7 +1039,7 @@ Please break down the vocabulary, kanji, grammar rules, and particle usage to he
               {agentExplanation && (
                 <div className="agent-explanation-box animate-fade-in" style={{ background: 'rgba(30, 41, 59, 0.5)', border: '1px solid rgba(147, 197, 253, 0.15)', borderRadius: '12px', padding: '16px', color: '#e2e8f0', fontSize: '14px', lineHeight: '1.6', textAlign: 'left' }}>
                   <h4 style={{ margin: '0 0 8px 0', color: '#60a5fa', display: 'flex', alignItems: 'center', gap: '6px' }}>🎓 Study Sensei Explanation</h4>
-                  <div style={{ whiteSpace: 'pre-wrap' }}>{agentExplanation}</div>
+                  <div>{renderMarkdown(agentExplanation)}</div>
                 </div>
               )}
             </div>
@@ -1208,7 +1239,7 @@ Please break down the vocabulary, kanji, grammar rules, and particle usage to he
                     boxShadow: '0 2px 8px rgba(0,0,0,0.15)'
                   }}
                 >
-                  {msg.parts[0].text}
+                  {renderMarkdown(msg.parts[0].text)}
                 </div>
               ))
             )}
