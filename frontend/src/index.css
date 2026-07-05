@@ -485,3 +485,8 @@ body[data-theme="light"] .choice-btn.neutral {
     font-size: 15px;
   }
 }
+
+.agent-explanation-box, 
+.agent-explanation-box * {
+  text-align: left !important;
+}
