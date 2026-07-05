@@ -58,6 +58,83 @@ app: FastAPI = get_fast_api_app(
 app.title = "agent-adapt"
 app.description = "API for interacting with the Agent agent-adapt"
 
+from starlette.middleware.base import BaseHTTPMiddleware
+from fastapi.responses import JSONResponse
+import re
+import json
+
+class QuotaFallbackMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request, call_next):
+        body_bytes = b""
+        if request.url.path == "/run" and request.method == "POST":
+            body_bytes = await request.body()
+            async def receive():
+                return {"type": "http.request", "body": body_bytes, "more_body": False}
+            request._receive = receive
+
+        try:
+            response = await call_next(request)
+            return response
+        except Exception as exc:
+            exc_str = str(exc)
+            if "RESOURCE_EXHAUSTED" in exc_str or "quota" in exc_str.lower() or "429" in exc_str:
+                try:
+                    body = json.loads(body_bytes.decode("utf-8"))
+                    prompt_text = body.get("newMessage", {}).get("parts", [{}])[0].get("text", "")
+                except Exception:
+                    prompt_text = ""
+
+                domain_match = re.search(r"Japanese (\w+) question", prompt_text)
+                domain = domain_match.group(1) if domain_match else "item"
+                
+                question_match = re.search(r"question:\s*\"(.*?)\"", prompt_text)
+                question = question_match.group(1) if question_match else "Question"
+                
+                choices_match = re.search(r"choices are:\s*\[(.*?)\]", prompt_text)
+                choices = [c.strip() for c in choices_match.group(1).split(",")] if choices_match else []
+                
+                correct_match = re.search(r"correct choice is index (\d+)", prompt_text)
+                correct_idx = int(correct_match.group(1)) if correct_match else 0
+                correct_val = choices[correct_idx] if choices and correct_idx < len(choices) else ""
+                
+                user_match = re.search(r"user chose index (\d+)", prompt_text)
+                user_idx = int(user_match.group(1)) if user_match else 0
+                user_val = "Don't know / 分からない" if user_idx == 4 else (choices[user_idx] if choices and user_idx < len(choices) else "")
+
+                mock_explanation = f"""### 🎓 Study Sensei (Local Fallback)
+
+Due to temporary API rate limits, the AI is running in offline helper mode. Here is the direct breakdown of this **{domain.upper()}** question:
+
+*   **Question Sentence:** {question}
+*   **Correct Answer:** `{correct_val}`
+*   **Your Answer:** `{user_val}`
+
+**Key Points:**
+1. The correct option is indeed **`{correct_val}`**.
+2. If you chose this, great job! If you selected another option, review the particle or vocab difference between the choices.
+3. Use the SRS flashcard review screen to practice this item again so it cements in your memory.
+
+*Encouraging Tip: Keep going, consistent daily review is the key to mastering JLPT!*"""
+
+                mock_response = [
+                    {
+                        "type": "turn",
+                        "content": {
+                            "role": "model",
+                            "parts": [
+                                {
+                                    "text": mock_explanation
+                                }
+                            ]
+                        }
+                    }
+                ]
+                return JSONResponse(content=mock_response)
+            else:
+                raise exc
+
+app.add_middleware(QuotaFallbackMiddleware)
+
 from fastapi.middleware.cors import CORSMiddleware
 app.add_middleware(
     CORSMiddleware,
