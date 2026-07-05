@@ -265,6 +265,24 @@ body[data-theme="light"] .input-field option {
   color: #93c5fd;
 }
 
+body[data-theme="light"] .choice-btn.correct {
+  background: rgba(5, 150, 105, 0.1) !important;
+  color: #065f46 !important;
+  border-color: #059669 !important;
+}
+
+body[data-theme="light"] .choice-btn.incorrect {
+  background: rgba(220, 38, 38, 0.1) !important;
+  color: #991b1b !important;
+  border-color: #dc2626 !important;
+}
+
+body[data-theme="light"] .choice-btn.neutral {
+  background: rgba(37, 99, 235, 0.1) !important;
+  color: #1e40af !important;
+  border-color: #2563eb !important;
+}
+
 .choice-btn.disabled {
   opacity: 0.6;
   cursor: not-allowed;
