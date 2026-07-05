@@ -569,11 +569,9 @@ export default function App() {
           e.preventDefault();
           e.stopPropagation();
           console.log('Theme toggle clicked!');
-          setTheme(prev => {
-            const next = prev === 'dark' ? 'light' : 'dark';
-            console.log('Setting theme to:', next);
-            return next;
-          });
+          const next = theme === 'dark' ? 'light' : 'dark';
+          console.log('Setting theme statically to:', next);
+          setTheme(next);
         }}
         style={{
           position: 'absolute',
