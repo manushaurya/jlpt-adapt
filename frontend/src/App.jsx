@@ -69,26 +69,7 @@ export default function App() {
   const [agentLoading, setAgentLoading] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [chatMessages, setChatMessages] = useState([]);
-  const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'dark');
 
-  useEffect(() => {
-    document.body.setAttribute('data-theme', theme);
-    localStorage.setItem('theme', theme);
-  }, [theme]);
-
-  useEffect(() => {
-    const observer = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        if (mutation.attributeName === 'data-theme') {
-          const val = document.body.getAttribute('data-theme');
-          console.log('DOM MUTATION OBSERVER: body data-theme attribute changed to:', val);
-          console.trace('Trace of data-theme mutation:');
-        }
-      });
-    });
-    observer.observe(document.body, { attributes: true });
-    return () => observer.disconnect();
-  }, []);
 
   const AGENT_BASE = 'http://localhost:8081';
 
@@ -562,40 +543,7 @@ export default function App() {
   });
 
   return (
-    <main className="app-card animate-fade-in" style={{ position: 'relative' }}>
-      <button 
-        type="button"
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          console.log('Theme toggle clicked!');
-          const next = theme === 'dark' ? 'light' : 'dark';
-          console.log('Setting theme statically to:', next);
-          setTheme(next);
-        }}
-        style={{
-          position: 'absolute',
-          top: '20px',
-          right: '20px',
-          background: 'rgba(255, 255, 255, 0.1)',
-          border: '1px solid var(--border)',
-          borderRadius: '50%',
-          width: '36px',
-          height: '36px',
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontSize: '16px',
-          color: 'var(--text-primary)',
-          zIndex: 999999,
-          pointerEvents: 'auto',
-        }}
-        title="Toggle Theme"
-      >
-        {theme === 'dark' ? '☀️' : '🌙'}
-      </button>
-
+    <main className="app-card animate-fade-in">
       {screen !== 'LANDING' && screen !== 'TESTING' && screen !== 'TRANSITION' && (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', borderBottom: '1px solid var(--border)', paddingBottom: '16px' }}>
           <button className="btn" style={{ width: 'auto', padding: '8px 16px', background: 'rgba(255,255,255,0.05)' }} onClick={() => setScreen('DASHBOARD')}>
