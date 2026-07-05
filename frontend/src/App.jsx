@@ -1,26 +1,74 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 
 const API_BASE = 'http://localhost:8080';
 
 export default function App() {
-  const [screen, setScreen] = useState('LANDING'); // LANDING, TESTING, TRANSITION, RESULTS
+  const [screen, setScreen] = useState('LANDING'); // LANDING, TESTING, TRANSITION, RESULTS, DASHBOARD, SRS_REVIEW
   const [expectedLevel, setExpectedLevel] = useState('N4');
-  const [apiToken, setApiToken] = useState('');
+  const [apiToken, setApiToken] = useState(() => localStorage.getItem('api_token') || '');
   
-  // Test session state
-  const [sessionId, setSessionId] = useState(null);
+  // Persistence of placement session
+  const [sessionId, setSessionId] = useState(() => {
+    const saved = localStorage.getItem('placement_session_id');
+    return saved ? parseInt(saved, 10) : null;
+  });
+
+  // Streak & settings
+  const [streakData, setStreakData] = useState({ streak_days: 0, today_completed: false });
+
+  // Placement variables
   const [currentDomain, setCurrentDomain] = useState('vocab');
   const [currentItem, setCurrentItem] = useState(null);
   const [itemsAdministered, setItemsAdministered] = useState(0);
-  
-  // Selection/Answer state
   const [selectedIdx, setSelectedIdx] = useState(null);
-  const [answerResult, setAnswerResult] = useState(null); // { correct: bool, domainFinished: bool, nextDomain: string, nextItem: object, finishedAll: bool }
+  const [answerResult, setAnswerResult] = useState(null);
+  const [resultsData, setResultsData] = useState(null);
+
+  // SRS / Dashboard variables
+  const [dashboardStats, setDashboardStats] = useState({
+    vocab: { total_items: 0, mastered_count: 0, learning_count: 0, due_today: 0 },
+    kanji: { total_items: 0, mastered_count: 0, learning_count: 0, due_today: 0 },
+    grammar: { total_items: 0, mastered_count: 0, learning_count: 0, due_today: 0 },
+  });
+
+  // Time-boxed Session state
+  const [sessionBudget, setSessionBudget] = useState(15); // in minutes
+  const [reviewQueue, setReviewQueue] = useState([]);
+  const [currentReviewIdx, setCurrentReviewIdx] = useState(0);
+  const [srsSelectedIdx, setSrsSelectedIdx] = useState(null);
+  const [srsFeedback, setSrsFeedback] = useState(null); // { correct: bool }
+  const [sessionTimeLeft, setSessionTimeLeft] = useState(0); // in seconds
+  const [reviewsDoneInSession, setReviewsDoneInSession] = useState(0);
+  const sessionTimerRef = useRef(null);
+
+  // Progress Explorer state
+  const [explorerDomain, setExplorerDomain] = useState('vocab');
+  const [explorerStatus, setExplorerStatus] = useState('learning');
+  const [explorerLevel, setExplorerLevel] = useState('');
+  const [explorerItems, setExplorerItems] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // Results state
-  const [resultsData, setResultsData] = useState(null);
+  // Persist token
+  useEffect(() => {
+    localStorage.setItem('api_token', apiToken);
+  }, [apiToken]);
+
+  // Load dashboard info if session exists
+  useEffect(() => {
+    if (screen === 'DASHBOARD') {
+      loadDashboardData();
+    }
+  }, [screen]);
+
+  // Clean timer on unmount
+  useEffect(() => {
+    return () => {
+      if (sessionTimerRef.current) clearInterval(sessionTimerRef.current);
+    };
+  }, []);
 
   const getHeaders = () => {
     const headers = { 'Content-Type': 'application/json' };
@@ -30,6 +78,69 @@ export default function App() {
     return headers;
   };
 
+  const loadDashboardData = async () => {
+    setLoading(true);
+    try {
+      // Load stats for all domains
+      const domains = ['vocab', 'kanji', 'grammar'];
+      const stats = {};
+      for (const d of domains) {
+        const res = await fetch(`${API_BASE}/progress/${d}`, { headers: getHeaders() });
+        if (res.ok) {
+          stats[d] = await res.json();
+        }
+      }
+      setDashboardStats(stats);
+
+      // Load streak info
+      const streakRes = await fetch(`${API_BASE}/streak`, { headers: getHeaders() });
+      if (streakRes.ok) {
+        setStreakData(await streakRes.json());
+      }
+
+      loadExplorerItems();
+    } catch (err) {
+      console.error('Error loading dashboard data:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadExplorerItems = async () => {
+    try {
+      let url = `${API_BASE}/progress/${explorerDomain}/items?status=${explorerStatus}&limit=100`;
+      if (explorerLevel) {
+        url += `&level=${explorerLevel}`;
+      }
+      const res = await fetch(url, { headers: getHeaders() });
+      if (res.ok) {
+        setExplorerItems(await res.json());
+      }
+    } catch (err) {
+      console.error('Error loading directory items:', err);
+    }
+  };
+
+  useEffect(() => {
+    if (screen === 'DASHBOARD') {
+      loadExplorerItems();
+    }
+  }, [explorerDomain, explorerStatus, explorerLevel]);
+
+  // Seeding SRS queue
+  const seedSRS = async (idToSeed) => {
+    try {
+      await fetch(`${API_BASE}/srs/seed`, {
+        method: 'POST',
+        headers: getHeaders(),
+        body: JSON.stringify({ session_id: idToSeed })
+      });
+    } catch (err) {
+      console.error('Failed to seed SRS queue:', err);
+    }
+  };
+
+  // Phase 0 Placement flow
   const startTest = async () => {
     setLoading(true);
     setError('');
@@ -40,12 +151,11 @@ export default function App() {
         body: JSON.stringify({ expected_level: expectedLevel })
       });
 
-      if (!res.ok) {
-        throw new Error(await res.text() || 'Failed to start placement session');
-      }
-
+      if (!res.ok) throw new Error(await res.text() || 'Failed to start placement');
       const data = await res.json();
+      
       setSessionId(data.session_id);
+      localStorage.setItem('placement_session_id', data.session_id.toString());
       setCurrentDomain(data.domain);
       setCurrentItem(data.item);
       setItemsAdministered(1);
@@ -58,10 +168,9 @@ export default function App() {
   };
 
   const submitAnswer = async (choiceIdx) => {
-    if (selectedIdx !== null) return; // prevent multiple submissions
+    if (selectedIdx !== null) return;
     setSelectedIdx(choiceIdx);
     setLoading(true);
-    setError('');
     try {
       const res = await fetch(`${API_BASE}/placement/${currentDomain}/answer`, {
         method: 'POST',
@@ -73,10 +182,7 @@ export default function App() {
         })
       });
 
-      if (!res.ok) {
-        throw new Error(await res.text() || 'Failed to submit answer');
-      }
-
+      if (!res.ok) throw new Error(await res.text() || 'Failed to answer');
       const data = await res.json();
       setAnswerResult(data);
     } catch (err) {
@@ -92,7 +198,6 @@ export default function App() {
     if (answerResult.finished_all) {
       fetchResults();
     } else if (answerResult.domain_finished) {
-      // Transition screen to next domain
       setCurrentDomain(answerResult.next_domain);
       setCurrentItem(answerResult.next_item);
       setItemsAdministered(1);
@@ -100,7 +205,6 @@ export default function App() {
       setAnswerResult(null);
       setScreen('TRANSITION');
     } else {
-      // Continue testing current domain
       setCurrentItem(answerResult.next_item);
       setItemsAdministered(prev => prev + 1);
       setSelectedIdx(null);
@@ -110,19 +214,18 @@ export default function App() {
 
   const fetchResults = async () => {
     setLoading(true);
-    setError('');
     try {
       const res = await fetch(`${API_BASE}/placement/${sessionId}/result`, {
         method: 'GET',
         headers: getHeaders()
       });
-
-      if (!res.ok) {
-        throw new Error(await res.text() || 'Failed to fetch results');
-      }
-
+      if (!res.ok) throw new Error('Failed to fetch results');
       const data = await res.json();
       setResultsData(data);
+      
+      // Auto seed SRS
+      await seedSRS(sessionId);
+
       setScreen('RESULTS');
     } catch (err) {
       setError(err.message);
@@ -131,7 +234,120 @@ export default function App() {
     }
   };
 
-  // Convert theta to percentage on axis of -4.0 to 4.0
+  // Phase 1 SRS Review flow
+  const startReviewSession = async (domain = '') => {
+    setLoading(true);
+    setError('');
+    try {
+      // 1. Initialize session record
+      const startRes = await fetch(`${API_BASE}/session/start`, {
+        method: 'POST',
+        headers: getHeaders(),
+        body: JSON.stringify({ budget_minutes: sessionBudget })
+      });
+      if (!startRes.ok) throw new Error('Failed to register review session');
+
+      // 2. Fetch due items. If domain is empty, we query vocab first, kanji second, etc.
+      let queue = [];
+      const domainsToQuery = domain ? [domain] : ['vocab', 'kanji', 'grammar'];
+      for (const d of domainsToQuery) {
+        const res = await fetch(`${API_BASE}/review/due?domain=${d}`, { headers: getHeaders() });
+        if (res.ok) {
+          const items = await res.json();
+          queue = [...queue, ...items];
+        }
+      }
+
+      if (queue.length === 0) {
+        throw new Error('No items due for review! Try taking placement test first to seed items.');
+      }
+
+      // Shuffle queue for mixed-domain variety
+      queue.sort(() => Math.random() - 0.5);
+
+      setReviewQueue(queue);
+      setCurrentReviewIdx(0);
+      setReviewsDoneInSession(0);
+      setSrsSelectedIdx(null);
+      setSrsFeedback(null);
+      
+      // Setup session timer
+      setSessionTimeLeft(sessionBudget * 60);
+      setScreen('SRS_REVIEW');
+
+      if (sessionTimerRef.current) clearInterval(sessionTimerRef.current);
+      sessionTimerRef.current = setInterval(() => {
+        setSessionTimeLeft(prev => {
+          if (prev <= 1) {
+            clearInterval(sessionTimerRef.current);
+            finishSRSSession();
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const submitSRSAnswer = async (choiceIdx) => {
+    if (srsSelectedIdx !== null) return;
+    setSrsSelectedIdx(choiceIdx);
+    
+    const item = reviewQueue[currentReviewIdx];
+    const correct = choiceIdx === item.content.correct_index;
+    setSrsFeedback({ correct });
+    setReviewsDoneInSession(prev => prev + 1);
+
+    // Auto-map correctness to SM2 grade: 4 if correct (Good), 1 if incorrect (Forgot)
+    const grade = correct ? 4 : 1;
+
+    try {
+      await fetch(`${API_BASE}/review/submit`, {
+        method: 'POST',
+        headers: getHeaders(),
+        body: JSON.stringify({
+          user_item_id: item.user_item_id,
+          correct,
+          grade
+        })
+      });
+
+      // Log activity back to daily session
+      await fetch(`${API_BASE}/session/log`, {
+        method: 'POST',
+        headers: getHeaders(),
+        body: JSON.stringify({
+          minutes_spent: 0.1, // incremental time estimation
+          domain: item.domain,
+          reviews_count: 1
+        })
+      });
+    } catch (err) {
+      console.error('Error logging review outcome:', err);
+    }
+  };
+
+  const nextSRSItem = () => {
+    setSrsSelectedIdx(null);
+    setSrsFeedback(null);
+    if (currentReviewIdx + 1 < reviewQueue.length) {
+      setCurrentReviewIdx(prev => prev + 1);
+    } else {
+      // Loop finished early
+      finishSRSSession();
+    }
+  };
+
+  const finishSRSSession = () => {
+    if (sessionTimerRef.current) clearInterval(sessionTimerRef.current);
+    setScreen('DASHBOARD');
+  };
+
   const getThetaPercentage = (theta) => {
     const min = -4.0;
     const max = 4.0;
@@ -139,12 +355,34 @@ export default function App() {
     return Math.max(0, Math.min(100, percentage));
   };
 
+  // Filter Explorer Items
+  const filteredExplorerItems = explorerItems.filter(item => {
+    if (!searchQuery) return true;
+    const query = searchQuery.toLowerCase();
+    return (
+      item.content.question.toLowerCase().includes(query) ||
+      item.jlpt_level.toLowerCase().includes(query)
+    );
+  });
+
   return (
     <main className="app-card animate-fade-in">
+      {/* Header element for screen layout navigation */}
+      {screen !== 'LANDING' && screen !== 'TESTING' && screen !== 'TRANSITION' && (
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', borderBottom: '1px solid var(--border)', paddingBottom: '16px' }}>
+          <button className="btn" style={{ width: 'auto', padding: '8px 16px', background: 'rgba(255,255,255,0.05)' }} onClick={() => setScreen('DASHBOARD')}>
+            Dashboard
+          </button>
+          <div style={{ fontSize: '15px', color: 'var(--text-secondary)' }}>
+            🔥 <strong>{streakData.streak_days}</strong> Day Streak {streakData.today_completed && '✅'}
+          </div>
+        </div>
+      )}
+
       {screen === 'LANDING' && (
         <section id="landing-screen">
-          <h1 id="landing-title">JLPT Placement Test</h1>
-          <p className="subtitle">Evaluate your Japanese ability instantly across Vocab, Kanji, and Grammar</p>
+          <h1 id="landing-title">JLPT Placement & SRS Sensai</h1>
+          <p className="subtitle">Adaptive statistical placement tests + SuperMemo practice engine</p>
 
           {error && <div className="feedback-box feedback-error" role="alert">{error}</div>}
 
@@ -165,7 +403,7 @@ export default function App() {
 
             <div>
               <label htmlFor="level-select" style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#9ca3af' }}>
-                Your Expected Level (Prior Guess)
+                Prior Expected Level
               </label>
               <select 
                 id="level-select"
@@ -173,21 +411,23 @@ export default function App() {
                 value={expectedLevel}
                 onChange={(e) => setExpectedLevel(e.target.value)}
               >
-                <option value="N5">N5 (Basic/Beginner)</option>
-                <option value="N4">N4 (Lower Intermediate)</option>
+                <option value="N5">N5 (Beginner)</option>
+                <option value="N4">N4 (Basic)</option>
                 <option value="N3">N3 (Intermediate)</option>
                 <option value="N2">N2 (Advanced)</option>
               </select>
             </div>
 
-            <button 
-              id="start-btn"
-              className="btn btn-primary" 
-              onClick={startTest}
-              disabled={loading}
-            >
-              {loading ? 'Initializing...' : 'Begin Placement Test'}
-            </button>
+            <div style={{ display: 'flex', gap: '12px' }}>
+              <button id="start-btn" className="btn btn-primary" onClick={startTest} disabled={loading}>
+                Begin Placement Test
+              </button>
+              {sessionId && (
+                <button id="dashboard-btn" className="btn" style={{ background: 'rgba(255,255,255,0.06)' }} onClick={() => setScreen('DASHBOARD')}>
+                  Dashboard
+                </button>
+              )}
+            </div>
           </div>
         </section>
       )}
@@ -200,10 +440,7 @@ export default function App() {
               <span>Question {itemsAdministered} of 15 max</span>
             </div>
             <div className="progress-track">
-              <div 
-                className="progress-fill" 
-                style={{ width: `${(itemsAdministered / 15) * 100}%` }}
-              ></div>
+              <div className="progress-fill" style={{ width: `${(itemsAdministered / 15) * 100}%` }}></div>
             </div>
           </div>
 
@@ -237,19 +474,12 @@ export default function App() {
             })}
           </div>
 
-          {error && <div className="feedback-box feedback-error" role="alert">{error}</div>}
-
           {answerResult && (
             <div className="animate-fade-in" style={{ marginTop: '24px' }}>
               <div className={`feedback-box ${answerResult.correct ? 'feedback-success' : 'feedback-error'}`}>
                 {answerResult.correct ? '✓ Correct Answer!' : '✗ Incorrect Answer.'}
               </div>
-              <button 
-                id="next-btn"
-                className="btn btn-primary" 
-                style={{ marginTop: '16px' }}
-                onClick={proceedNext}
-              >
+              <button id="next-btn" className="btn btn-primary" style={{ marginTop: '16px' }} onClick={proceedNext}>
                 {answerResult.finished_all ? 'View Results' : 'Next'}
               </button>
             </div>
@@ -260,15 +490,10 @@ export default function App() {
       {screen === 'TRANSITION' && (
         <section id="transition-screen">
           <h1>Section Completed!</h1>
-          <p className="subtitle" style={{ marginBottom: '40px' }}>
-            We've gathered enough responses to place you in the <strong>{currentDomain === 'kanji' ? 'Vocab' : 'Kanji'}</strong> section. Let's move on to the <strong>{currentDomain}</strong> section.
+          <p className="subtitle">
+            Let's proceed to the <strong>{currentDomain}</strong> section.
           </p>
-
-          <button 
-            id="continue-btn"
-            className="btn btn-primary" 
-            onClick={() => setScreen('TESTING')}
-          >
+          <button id="continue-btn" className="btn btn-primary" onClick={() => setScreen('TESTING')}>
             Start {currentDomain} Section
           </button>
         </section>
@@ -276,8 +501,8 @@ export default function App() {
 
       {screen === 'RESULTS' && resultsData && (
         <section id="results-screen">
-          <h1 id="results-title">Your Placement Results</h1>
-          <p className="subtitle">Adaptive statistical estimates of your language abilities</p>
+          <h1>Placement Results</h1>
+          <p className="subtitle">Your abilities have been analyzed and SRS queue loaded.</p>
 
           <div className="domain-results-grid">
             {Object.entries(resultsData.results).map(([domain, data]) => {
@@ -295,58 +520,216 @@ export default function App() {
 
                   <div className="gauge-axis-container">
                     <div className="gauge-axis-labels">
-                      <span>N5 (-2.0)</span>
-                      <span>N4 (-1.0)</span>
-                      <span>N3 (0.0)</span>
-                      <span>N2 (1.0)</span>
+                      <span>N5</span>
+                      <span>N4</span>
+                      <span>N3</span>
+                      <span>N2</span>
                     </div>
                     <div className="gauge-track">
-                      {/* Credible Interval range */}
-                      <div 
-                        className="gauge-whisker"
-                        style={{ left: `${lowPct}%`, width: `${whiskerWidth}%` }}
-                      ></div>
-                      {/* Point Estimate */}
-                      <div 
-                        className="gauge-point"
-                        style={{ left: `${thetaPct}%` }}
-                      ></div>
+                      <div className="gauge-whisker" style={{ left: `${lowPct}%`, width: `${whiskerWidth}%` }}></div>
+                      <div className="gauge-point" style={{ left: `${thetaPct}%` }}></div>
                     </div>
-                  </div>
-
-                  <div style={{ marginTop: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '14px', color: '#9ca3af' }}>
-                      Theta Estimate: <strong>{data.theta.toFixed(2)}</strong> (CI: {data.credible_interval_low.toFixed(2)} to {data.credible_interval_high.toFixed(2)})
-                    </span>
-                    {data.distance_to_n3 > 0 ? (
-                      <span className="distance-badge">
-                        Distance to N3: <strong>{data.distance_to_n3.toFixed(2)} logits</strong>
-                      </span>
-                    ) : (
-                      <span className="distance-badge" style={{ color: '#10b981' }}>
-                        N3 Capability Achieved!
-                      </span>
-                    )}
                   </div>
                 </div>
               );
             })}
           </div>
 
-          <button 
-            id="restart-btn"
-            className="btn btn-primary" 
-            style={{ marginTop: '40px' }}
-            onClick={() => {
-              setSessionId(null);
-              setCurrentItem(null);
-              setAnswerResult(null);
-              setSelectedIdx(null);
-              setScreen('LANDING');
-            }}
-          >
-            Take Placement Test Again
+          <button id="to-dashboard-btn" className="btn btn-primary" style={{ marginTop: '40px' }} onClick={() => setScreen('DASHBOARD')}>
+            Proceed to Study Dashboard
           </button>
+        </section>
+      )}
+
+      {screen === 'DASHBOARD' && (
+        <section id="dashboard-screen" className="animate-fade-in">
+          <h2>Daily Study Dashboard</h2>
+          
+          {error && <div className="feedback-box feedback-error" role="alert">{error}</div>}
+
+          {/* Time budgeted Mixed session */}
+          <div className="domain-result-card" style={{ marginBottom: '24px', background: 'linear-gradient(to bottom right, rgba(168,85,247,0.06), rgba(99,102,241,0.06))' }}>
+            <h3 style={{ margin: '0 0 8px 0' }}>Daily Practice Session</h3>
+            <p style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '16px' }}>
+              Assemble a dynamic, time-budgeted review session mixed across vocab, kanji, and grammar.
+            </p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Session Budget</span>
+                <select 
+                  className="input-field" 
+                  style={{ width: '120px', marginBottom: 0, padding: '8px 12px' }}
+                  value={sessionBudget}
+                  onChange={(e) => setSessionBudget(parseInt(e.target.value, 10))}
+                >
+                  <option value={15}>15 Min</option>
+                  <option value={20}>20 Min</option>
+                  <option value={30}>30 Min</option>
+                </select>
+              </div>
+              <button 
+                id="start-session-btn" 
+                className="btn btn-primary" 
+                style={{ width: 'auto', padding: '12px 24px', marginTop: '16px' }}
+                onClick={() => startReviewSession()}
+                disabled={loading}
+              >
+                {loading ? 'Starting...' : 'Start Daily Session'}
+              </button>
+            </div>
+          </div>
+
+          {/* Domain lists cards */}
+          <h3 style={{ margin: '24px 0 12px 0' }}>Domain Progress</h3>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+            {Object.entries(dashboardStats).map(([domain, data]) => (
+              <div key={domain} className="domain-result-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                  <span className="domain-name" style={{ fontSize: '16px' }}>{domain}</span>
+                  <span className="domain-level" style={{ padding: '2px 6px', fontSize: '11px' }}>
+                    {data.due_today} due
+                  </span>
+                </div>
+                <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+                  Mastered: <strong>{data.mastered_count}</strong> / {data.total_items}
+                </div>
+                <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '12px' }}>
+                  Learning: <strong>{data.learning_count}</strong>
+                </div>
+                <button 
+                  className="btn" 
+                  style={{ padding: '8px 12px', fontSize: '13px', background: 'rgba(255,255,255,0.04)' }}
+                  onClick={() => startReviewSession(domain)}
+                  disabled={data.due_today === 0}
+                >
+                  Review
+                </button>
+              </div>
+            ))}
+          </div>
+
+          {/* Progress explorer directory */}
+          <h3 style={{ margin: '36px 0 12px 0' }}>Progress Explorer</h3>
+          <div className="domain-result-card">
+            <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '16px' }}>
+              <select className="input-field" style={{ flex: '1', minWidth: '120px', marginBottom: 0 }} value={explorerDomain} onChange={(e) => setExplorerDomain(e.target.value)}>
+                <option value="vocab">Vocabulary</option>
+                <option value="kanji">Kanji</option>
+                <option value="grammar">Grammar</option>
+              </select>
+              <select className="input-field" style={{ flex: '1', minWidth: '120px', marginBottom: 0 }} value={explorerStatus} onChange={(e) => setExplorerStatus(e.target.value)}>
+                <option value="learning">Learning</option>
+                <option value="mastered">Mastered</option>
+              </select>
+              <select className="input-field" style={{ flex: '1', minWidth: '120px', marginBottom: 0 }} value={explorerLevel} onChange={(e) => setExplorerLevel(e.target.value)}>
+                <option value="">All Levels</option>
+                <option value="N5">N5</option>
+                <option value="N4">N4</option>
+                <option value="N3">N3</option>
+                <option value="N2">N2</option>
+              </select>
+            </div>
+
+            <input 
+              type="text" 
+              className="input-field" 
+              placeholder="Search items..." 
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+
+            <div style={{ maxHeight: '250px', overflowY: 'auto', border: '1px solid var(--border)', borderRadius: '8px' }}>
+              {filteredExplorerItems.length === 0 ? (
+                <div style={{ padding: '16px', color: 'var(--text-muted)', textAlign: 'center' }}>No items found.</div>
+              ) : (
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px', textAlign: 'left' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '1px solid var(--border)', background: 'rgba(255,255,255,0.02)' }}>
+                      <th style={{ padding: '10px 16px' }}>Content</th>
+                      <th style={{ padding: '10px 16px' }}>Level</th>
+                      <th style={{ padding: '10px 16px' }}>SRS Reps</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredExplorerItems.map((item, idx) => (
+                      <tr key={idx} style={{ borderBottom: '1px solid var(--border)' }}>
+                        <td style={{ padding: '10px 16px' }}>{item.content.question}</td>
+                        <td style={{ padding: '10px 16px' }}>{item.jlpt_level}</td>
+                        <td style={{ padding: '10px 16px' }}>{item.repetitions}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {screen === 'SRS_REVIEW' && reviewQueue[currentReviewIdx] && (
+        <section id="srs-review-screen" className="animate-fade-in">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+            <span style={{ fontSize: '13px', background: 'rgba(168,85,247,0.1)', color: '#c084fc', padding: '4px 8px', borderRadius: '6px', fontWeight: 600 }}>
+              {reviewQueue[currentReviewIdx].domain.toUpperCase()} Review
+            </span>
+            <span style={{ fontSize: '14px', fontFamily: 'monospace', color: '#fca5a5', fontWeight: 600 }}>
+              ⏱️ {Math.floor(sessionTimeLeft / 60)}:{(sessionTimeLeft % 60).toString().padStart(2, '0')}
+            </span>
+          </div>
+
+          <div className="progress-container" style={{ marginBottom: '32px' }}>
+            <div className="progress-track" style={{ height: '6px' }}>
+              <div 
+                className="progress-fill" 
+                style={{ width: `${((currentReviewIdx + 1) / reviewQueue.length) * 100}%` }}
+              ></div>
+            </div>
+          </div>
+
+          <h2 style={{ fontSize: '24px', lineHeight: '1.4', marginBottom: '30px' }}>
+            {reviewQueue[currentReviewIdx].content.question}
+          </h2>
+
+          <div className="choice-list">
+            {reviewQueue[currentReviewIdx].content.choices.map((choice, idx) => {
+              let btnClass = '';
+              if (srsSelectedIdx !== null) {
+                if (idx === reviewQueue[currentReviewIdx].content.correct_index) {
+                  btnClass = 'correct';
+                } else if (idx === srsSelectedIdx) {
+                  btnClass = 'incorrect';
+                } else {
+                  btnClass = 'disabled';
+                }
+              }
+              return (
+                <button
+                  key={idx}
+                  className={`choice-btn ${btnClass}`}
+                  onClick={() => submitSRSAnswer(idx)}
+                  disabled={srsSelectedIdx !== null}
+                >
+                  {choice}
+                </button>
+              );
+            })}
+          </div>
+
+          {srsFeedback && (
+            <div className="animate-fade-in" style={{ marginTop: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div className={`feedback-box ${srsFeedback.correct ? 'feedback-success' : 'feedback-error'}`}>
+                {srsFeedback.correct ? '✓ Correct! Repetitions increased.' : '✗ Incorrect. Item scheduled for sooner review.'}
+              </div>
+              <div style={{ display: 'flex', gap: '12px' }}>
+                <button className="btn btn-primary" onClick={nextSRSItem}>
+                  Next Item
+                </button>
+                <button className="btn" style={{ background: 'rgba(255,255,255,0.06)', width: 'auto' }} onClick={finishSRSSession}>
+                  Stop Session
+                </button>
+              </div>
+            </div>
+          )}
         </section>
       )}
     </main>
