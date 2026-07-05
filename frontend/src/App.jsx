@@ -64,6 +64,68 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  // Agent study sensei states
+  const [agentExplanation, setAgentExplanation] = useState(null);
+  const [agentLoading, setAgentLoading] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatMessages, setChatMessages] = useState([]);
+
+  const AGENT_BASE = 'http://localhost:8081';
+
+  const getAgentSessionId = () => {
+    let id = localStorage.getItem('agent_session_id');
+    if (!id) {
+      id = 'session-' + Math.random().toString(36).substring(2, 11);
+      localStorage.setItem('agent_session_id', id);
+    }
+    return id;
+  };
+
+  const askAgent = async (promptText) => {
+    setAgentLoading(true);
+    setAgentExplanation(null);
+    const sessionId = getAgentSessionId();
+    try {
+      await fetch(`${AGENT_BASE}/apps/app/users/default-user/sessions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId })
+      });
+
+      const runRes = await fetch(`${AGENT_BASE}/run`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          appName: 'app',
+          userId: 'default-user',
+          sessionId: sessionId,
+          newMessage: {
+            role: 'user',
+            parts: [{ text: promptText }]
+          }
+        })
+      });
+
+      if (runRes.ok) {
+        const data = await runRes.json();
+        const modelTurn = [...data].reverse().find(turn => turn.role === 'model');
+        if (modelTurn && modelTurn.content && modelTurn.content.parts) {
+          const text = modelTurn.content.parts.find(p => p.text)?.text;
+          setAgentExplanation(text || 'No response text.');
+        } else {
+          setAgentExplanation('Failed to get explanation from Study Sensei.');
+        }
+      } else {
+        setAgentExplanation('Failed to reach Study Sensei.');
+      }
+    } catch (err) {
+      console.error(err);
+      setAgentExplanation('Study Sensei is offline. Make sure the agent API server is running on port 8081.');
+    } finally {
+      setAgentLoading(false);
+    }
+  };
+
   // Persist token
   useEffect(() => {
     localStorage.setItem('api_token', apiToken);
@@ -217,6 +279,7 @@ export default function App() {
 
   const proceedNext = () => {
     if (!answerResult) return;
+    setAgentExplanation(null);
 
     if (answerResult.finished_all) {
       fetchResults();
@@ -357,6 +420,7 @@ export default function App() {
   const nextSRSItem = () => {
     setSrsSelectedIdx(null);
     setSrsFeedback(null);
+    setAgentExplanation(null);
     if (currentReviewIdx + 1 < reviewQueue.length) {
       setCurrentReviewIdx(prev => prev + 1);
     } else {
@@ -563,9 +627,45 @@ export default function App() {
                 {answerResult.correct ? '✓ Correct Answer!' : 
                  selectedIdx === 4 ? '❔ Marked as unknown.' : '✗ Incorrect Answer.'}
               </div>
-              <button id="next-btn" className="btn btn-primary" style={{ marginTop: '16px' }} onClick={proceedNext}>
-                {answerResult.finished_all ? 'View Results' : 'Next'}
-              </button>
+              <div style={{ display: 'flex', gap: '12px', marginTop: '16px' }}>
+                <button id="next-btn" className="btn btn-primary" style={{ margin: 0 }} onClick={proceedNext}>
+                  {answerResult.finished_all ? 'View Results' : 'Next'}
+                </button>
+                {!agentExplanation && !agentLoading && (
+                  <button 
+                    className="btn" 
+                    style={{ background: 'linear-gradient(135deg, #2563eb, #1d4ed8)', color: '#ffffff', border: 'none', padding: '12px 20px', borderRadius: '8px', fontWeight: '600', cursor: 'pointer', margin: 0 }}
+                    onClick={() => {
+                      const qText = currentItem.content.question;
+                      const choices = currentItem.content.choices.join(', ');
+                      const corrIdx = currentItem.content.correct_index;
+                      const userSel = selectedIdx;
+                      const prompt = `Explain the following Japanese ${currentItem.domain} question: "${qText}".
+The choices are: [${choices}].
+The correct choice is index ${corrIdx} (which is "${currentItem.content.choices[corrIdx]}").
+The user chose index ${userSel} (which is "${userSel === 4 ? "Don't know / 分からない" : currentItem.content.choices[userSel]}").
+Please break down the vocabulary, kanji, grammar rules, and particle usage to help the student understand. Also provide a simple mnemonic rule to remember this. Keep the tone encouraging.`;
+                      askAgent(prompt);
+                    }}
+                  >
+                    🎓 Ask Sensei (AI)
+                  </button>
+                )}
+              </div>
+
+              {agentLoading && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', color: '#93c5fd', marginTop: '16px' }}>
+                  <div className="spinner" style={{ width: '20px', height: '20px', border: '2px solid rgba(255,255,255,0.1)', borderTop: '2px solid #3b82f6', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
+                  <span>Consulting the JLPT Specialist Agents...</span>
+                </div>
+              )}
+
+              {agentExplanation && (
+                <div className="agent-explanation-box animate-fade-in" style={{ background: 'rgba(30, 41, 59, 0.5)', border: '1px solid rgba(147, 197, 253, 0.15)', borderRadius: '12px', padding: '16px', marginTop: '16px', color: '#e2e8f0', fontSize: '14px', lineHeight: '1.6', textAlign: 'left' }}>
+                  <h4 style={{ margin: '0 0 8px 0', color: '#60a5fa', display: 'flex', alignItems: 'center', gap: '6px' }}>🎓 Study Sensei Explanation</h4>
+                  <div style={{ whiteSpace: 'pre-wrap' }}>{agentExplanation}</div>
+                </div>
+              )}
             </div>
           )}
         </section>
@@ -869,13 +969,48 @@ export default function App() {
                  srsSelectedIdx === 4 ? '❔ Marked as unknown. Item scheduled for review.' : '✗ Incorrect. Item scheduled for sooner review.'}
               </div>
               <div style={{ display: 'flex', gap: '12px' }}>
-                <button className="btn btn-primary" onClick={nextSRSItem}>
+                <button className="btn btn-primary" style={{ margin: 0 }} onClick={nextSRSItem}>
                   Next Item
                 </button>
-                <button className="btn" style={{ background: 'rgba(255,255,255,0.06)', width: 'auto' }} onClick={finishSRSSession}>
+                <button className="btn" style={{ background: 'rgba(255,255,255,0.06)', width: 'auto', margin: 0 }} onClick={finishSRSSession}>
                   Stop Session
                 </button>
+                {!agentExplanation && !agentLoading && (
+                  <button 
+                    className="btn" 
+                    style={{ background: 'linear-gradient(135deg, #2563eb, #1d4ed8)', color: '#ffffff', border: 'none', padding: '12px 20px', borderRadius: '8px', fontWeight: '600', cursor: 'pointer', margin: 0 }}
+                    onClick={() => {
+                      const item = reviewQueue[currentReviewIdx];
+                      const qText = item.content.question;
+                      const choices = item.content.choices.join(', ');
+                      const corrIdx = item.content.correct_index;
+                      const userSel = srsSelectedIdx;
+                      const prompt = `Explain the following Japanese ${item.domain} question: "${qText}".
+The choices are: [${choices}].
+The correct choice is index ${corrIdx} (which is "${item.content.choices[corrIdx]}").
+The user chose index ${userSel} (which is "${userSel === 4 ? "Don't know / 分からない" : item.content.choices[userSel]}").
+Please break down the vocabulary, kanji, grammar rules, and particle usage to help the student understand. Also provide a simple mnemonic rule to remember this. Keep the tone encouraging.`;
+                      askAgent(prompt);
+                    }}
+                  >
+                    🎓 Ask Sensei (AI)
+                  </button>
+                )}
               </div>
+
+              {agentLoading && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', color: '#93c5fd' }}>
+                  <div className="spinner" style={{ width: '20px', height: '20px', border: '2px solid rgba(255,255,255,0.1)', borderTop: '2px solid #3b82f6', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
+                  <span>Consulting the JLPT Specialist Agents...</span>
+                </div>
+              )}
+
+              {agentExplanation && (
+                <div className="agent-explanation-box animate-fade-in" style={{ background: 'rgba(30, 41, 59, 0.5)', border: '1px solid rgba(147, 197, 253, 0.15)', borderRadius: '12px', padding: '16px', color: '#e2e8f0', fontSize: '14px', lineHeight: '1.6', textAlign: 'left' }}>
+                  <h4 style={{ margin: '0 0 8px 0', color: '#60a5fa', display: 'flex', alignItems: 'center', gap: '6px' }}>🎓 Study Sensei Explanation</h4>
+                  <div style={{ whiteSpace: 'pre-wrap' }}>{agentExplanation}</div>
+                </div>
+              )}
             </div>
           )}
         </section>
@@ -961,6 +1096,220 @@ export default function App() {
             Return to Dashboard
           </button>
         </section>
+      )}
+
+      {/* Study Sensei Chat Floating Button */}
+      <button 
+        onClick={() => setChatOpen(true)}
+        style={{
+          position: 'fixed',
+          bottom: '24px',
+          right: '24px',
+          background: 'linear-gradient(135deg, #2563eb, #1d4ed8)',
+          color: '#ffffff',
+          border: 'none',
+          borderRadius: '50%',
+          width: '60px',
+          height: '60px',
+          fontSize: '24px',
+          cursor: 'pointer',
+          boxShadow: '0 8px 24px rgba(37, 99, 235, 0.4)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 999,
+          transition: 'transform 0.2s ease',
+        }}
+        onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.08)'}
+        onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
+      >
+        💬
+      </button>
+
+      {/* Study Sensei Chat Drawer Overlay */}
+      {chatOpen && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          right: 0,
+          width: '380px',
+          height: '100%',
+          background: '#0f172a',
+          borderLeft: '1px solid rgba(255, 255, 255, 0.1)',
+          boxShadow: '-8px 0 32px rgba(0, 0, 0, 0.5)',
+          zIndex: 1000,
+          display: 'flex',
+          flexDirection: 'column',
+          textAlign: 'left'
+        }}>
+          {/* Drawer Header */}
+          <div style={{
+            padding: '16px',
+            borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            background: 'rgba(30, 41, 59, 0.5)'
+          }}>
+            <h3 style={{ margin: 0, fontSize: '18px', color: '#60a5fa', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              🎓 Study Sensei Chat
+            </h3>
+            <button 
+              onClick={() => setChatOpen(false)}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: '#94a3b8',
+                fontSize: '24px',
+                cursor: 'pointer',
+                lineHeight: 1
+              }}
+            >
+              &times;
+            </button>
+          </div>
+
+          {/* Message Area */}
+          <div style={{
+            flex: 1,
+            padding: '16px',
+            overflowY: 'auto',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '12px'
+          }}>
+            {chatMessages.length === 0 ? (
+              <div style={{
+                textAlign: 'center',
+                color: '#64748b',
+                fontSize: '13px',
+                marginTop: '40px',
+                padding: '0 24px',
+                lineHeight: '1.6'
+              }}>
+                💡 Ask me anything about JLPT grammar particles, kanji meanings, vocabulary, or request custom mnemonic suggestions!
+              </div>
+            ) : (
+              chatMessages.map((msg, idx) => (
+                <div 
+                  key={idx} 
+                  style={{
+                    alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start',
+                    background: msg.role === 'user' ? '#2563eb' : 'rgba(255, 255, 255, 0.04)',
+                    color: '#ffffff',
+                    padding: '10px 14px',
+                    borderRadius: '12px',
+                    borderTopRightRadius: msg.role === 'user' ? '2px' : '12px',
+                    borderTopLeftRadius: msg.role === 'user' ? '12px' : '2px',
+                    maxWidth: '85%',
+                    fontSize: '13px',
+                    lineHeight: '1.5',
+                    whiteSpace: 'pre-wrap',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.15)'
+                  }}
+                >
+                  {msg.parts[0].text}
+                </div>
+              ))
+            )}
+            {agentLoading && (
+              <div style={{
+                alignSelf: 'flex-start',
+                background: 'rgba(255, 255, 255, 0.04)',
+                padding: '12px',
+                borderRadius: '12px',
+                color: '#93c5fd',
+                fontSize: '13px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}>
+                <div className="spinner" style={{
+                  width: '14px',
+                  height: '14px',
+                  border: '2px solid rgba(255,255,255,0.1)',
+                  borderTop: '2px solid #3b82f6',
+                  borderRadius: '50%',
+                  animation: 'spin 1s linear infinite'
+                }}></div>
+                Thinking...
+              </div>
+            )}
+          </div>
+
+          {/* Input Area */}
+          <form 
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const inputField = e.currentTarget.elements.chatInput;
+              const text = inputField.value.trim();
+              if (!text) return;
+              inputField.value = '';
+
+              const userMsg = { role: 'user', parts: [{ text }] };
+              setChatMessages(prev => [...prev, userMsg]);
+              setAgentLoading(true);
+
+              const sessionId = getAgentSessionId();
+              try {
+                await fetch(`${AGENT_BASE}/apps/app/users/default-user/sessions`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ sessionId })
+                });
+
+                const runRes = await fetch(`${AGENT_BASE}/run`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    appName: 'app',
+                    userId: 'default-user',
+                    sessionId,
+                    newMessage: userMsg
+                  })
+                });
+
+                if (runRes.ok) {
+                  const data = await runRes.json();
+                  const modelTurn = [...data].reverse().find(turn => turn.role === 'model');
+                  if (modelTurn && modelTurn.content && modelTurn.content.parts) {
+                    const replyText = modelTurn.content.parts.find(p => p.text)?.text;
+                    setChatMessages(prev => [...prev, { role: 'model', parts: [{ text: replyText || 'No reply.' }] }]);
+                  }
+                }
+              } catch (err) {
+                console.error(err);
+                setChatMessages(prev => [...prev, { role: 'model', parts: [{ text: 'Sensei is offline. Make sure the agent API server is running on port 8081.' }] }]);
+              } finally {
+                setAgentLoading(false);
+              }
+            }}
+            style={{
+              padding: '12px',
+              borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+              background: 'rgba(15, 23, 42, 0.8)',
+              display: 'flex',
+              gap: '8px'
+            }}
+          >
+            <input 
+              name="chatInput"
+              placeholder="Type your question..."
+              className="input-field"
+              style={{ margin: 0, flex: 1, padding: '10px 14px', borderRadius: '8px', fontSize: '13px' }}
+              disabled={agentLoading}
+              autoComplete="off"
+            />
+            <button 
+              type="submit" 
+              className="btn btn-primary" 
+              style={{ width: 'auto', padding: '10px 16px', borderRadius: '8px', margin: 0 }}
+              disabled={agentLoading}
+            >
+              Send
+            </button>
+          </form>
+        </div>
       )}
     </main>
   );
