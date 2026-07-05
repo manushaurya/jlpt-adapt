@@ -230,18 +230,18 @@ body[data-theme="light"] .input-field option {
 }
 
 /* Choice Buttons */
-.choice-list {
+.choices-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 24px;
+  gap: 10px;
+  margin-top: 20px;
 }
 
 .choice-btn {
   background: rgba(255, 255, 255, 0.02);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 18px 24px;
+  border-radius: 12px;
+  padding: 14px 20px;
   text-align: left;
   color: var(--text-primary);
   font-family: var(--font-sans);
