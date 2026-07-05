@@ -69,6 +69,12 @@ export default function App() {
   const [agentLoading, setAgentLoading] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [chatMessages, setChatMessages] = useState([]);
+  const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'dark');
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('theme', theme);
+  }, [theme]);
 
   const AGENT_BASE = 'http://localhost:8081';
 
@@ -542,7 +548,32 @@ export default function App() {
   });
 
   return (
-    <main className="app-card animate-fade-in">
+    <main className="app-card animate-fade-in" style={{ position: 'relative' }}>
+      {/* Theme Toggle Button */}
+      <button 
+        onClick={() => setTheme(prev => prev === 'dark' ? 'light' : 'dark')}
+        style={{
+          position: 'absolute',
+          top: '20px',
+          right: '20px',
+          background: 'rgba(255, 255, 255, 0.05)',
+          border: '1px solid var(--border)',
+          borderRadius: '50%',
+          width: '36px',
+          height: '36px',
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontSize: '16px',
+          color: 'var(--text-primary)',
+          zIndex: 10,
+        }}
+        title="Toggle Theme"
+      >
+        {theme === 'dark' ? '☀️' : '🌙'}
+      </button>
+
       {screen !== 'LANDING' && screen !== 'TESTING' && screen !== 'TRANSITION' && (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', borderBottom: '1px solid var(--border)', paddingBottom: '16px' }}>
           <button className="btn" style={{ width: 'auto', padding: '8px 16px', background: 'rgba(255,255,255,0.05)' }} onClick={() => setScreen('DASHBOARD')}>
@@ -1165,8 +1196,8 @@ Please break down the vocabulary, kanji, grammar rules, and particle usage to he
           right: 0,
           width: '380px',
           height: '100%',
-          background: '#0f172a',
-          borderLeft: '1px solid rgba(255, 255, 255, 0.1)',
+          background: 'var(--bg-main)',
+          borderLeft: '1px solid var(--border)',
           boxShadow: '-8px 0 32px rgba(0, 0, 0, 0.5)',
           zIndex: 1000,
           display: 'flex',
@@ -1317,8 +1348,8 @@ Please break down the vocabulary, kanji, grammar rules, and particle usage to he
             }}
             style={{
               padding: '12px',
-              borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-              background: 'rgba(15, 23, 42, 0.8)',
+              borderTop: '1px solid var(--border)',
+              background: 'var(--bg-card)',
               display: 'flex',
               gap: '8px'
             }}
