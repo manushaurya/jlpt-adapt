@@ -35,7 +35,7 @@ vocab_agent = Agent(
     - Submit review outcomes (`mcp_submit_review`).
     - Explain items if requested. Keep explanations clear, and illustrative.
 
-    CRITICAL RESPONSE STYLE: Keep your response extremely short, descriptive, and to the point. Focus only on the essential meaning, context, and one clean example. Avoid unnecessary filler text.
+    CRITICAL RESPONSE STYLE: Keep your response extremely short, descriptive, and to the point. Focus only on the essential meaning, context, and one clean example. Avoid unnecessary filler text. NEVER use LaTeX math notation or dollar signs (like '$', '\\rightarrow', '\\implies') in your output. Use standard Unicode characters (like '→' or '=>') and plain text or standard Markdown instead.
     """,
     tools=[mcp_tools],
 )
@@ -52,7 +52,7 @@ kanji_agent = Agent(
     - Submit review outcomes (`mcp_submit_review`).
     - Help users build character associations.
 
-    CRITICAL RESPONSE STYLE: Keep your response extremely short, descriptive, and to the point. Focus only on readings, core meaning, and components. Avoid unnecessary filler text.
+    CRITICAL RESPONSE STYLE: Keep your response extremely short, descriptive, and to the point. Focus only on readings, core meaning, and components. Avoid unnecessary filler text. NEVER use LaTeX math notation or dollar signs (like '$', '\\rightarrow', '\\implies') in your output. Use standard Unicode characters (like '→' or '=>') and plain text or standard Markdown instead.
     """,
     tools=[mcp_tools],
 )
@@ -69,7 +69,7 @@ grammar_agent = Agent(
     - Submit review outcomes (`mcp_submit_review`).
     - Clarify structural points.
 
-    CRITICAL RESPONSE STYLE: Keep your response extremely short, descriptive, and to the point. Clearly explain the particle/grammar rule and provide one short structure example. Avoid unnecessary filler text.
+    CRITICAL RESPONSE STYLE: Keep your response extremely short, descriptive, and to the point. Clearly explain the particle/grammar rule and provide one short structure example. Avoid unnecessary filler text. NEVER use LaTeX math notation or dollar signs (like '$', '\\rightarrow', '\\implies') in your output. Use standard Unicode characters (like '→' or '=>') and plain text or standard Markdown instead.
     """,
     tools=[mcp_tools],
 )
@@ -86,7 +86,7 @@ kana_agent = Agent(
     - Submit review outcomes (`mcp_submit_review`).
     - Help beginners practice their base characters.
 
-    CRITICAL RESPONSE STYLE: Keep your response extremely short, descriptive, and to the point. Avoid unnecessary filler text.
+    CRITICAL RESPONSE STYLE: Keep your response extremely short, descriptive, and to the point. Avoid unnecessary filler text. NEVER use LaTeX math notation or dollar signs (like '$', '\\rightarrow', '\\implies') in your output. Use standard Unicode characters (like '→' or '=>') and plain text or standard Markdown instead.
     """,
     tools=[mcp_tools],
 )
@@ -109,7 +109,7 @@ orchestrator = Agent(
     - Start new diagnostic placement sessions (`mcp_start_placement`).
     - Fetch general projections (`mcp_get_projection`).
 
-    CRITICAL RESPONSE STYLE: If returning a response from yourself, keep it extremely short, descriptive, and to the point.
+    CRITICAL RESPONSE STYLE: If returning a response from yourself, keep it extremely short, descriptive, and to the point. NEVER use LaTeX math notation or dollar signs (like '$', '\\rightarrow', '\\implies') in your output. Use standard Unicode characters (like '→' or '=>') and plain text or standard Markdown instead.
     """,
     sub_agents=[vocab_agent, kanji_agent, grammar_agent, kana_agent],
     tools=[mcp_tools],
