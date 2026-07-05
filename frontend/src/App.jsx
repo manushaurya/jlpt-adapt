@@ -1063,7 +1063,6 @@ Please break down the vocabulary, kanji, grammar rules, and particle usage to he
           </div>
         </section>
       )}
-      )}
 
       {screen === 'MOCK_EXAM' && mockQueue[currentMockIdx] && (
         <section id="mock-exam-screen" className="animate-fade-in">
