@@ -4,6 +4,7 @@ import (
 	"jlpt-adapt/internal/db"
 	"math"
 	"math/rand"
+	"sort"
 	"time"
 )
 
@@ -14,34 +15,30 @@ const TargetCIWidth = 1.8
 const MaxItemsPerDomain = 15
 
 // SelectItem selects the item from the list of unused items whose difficulty is closest to the current theta estimate.
-// To introduce variety, it randomly picks from candidates within a 0.1 logit threshold of the minimum distance.
+// To ensure variety, it sorts items by distance and randomly selects from the top 5 closest candidates.
 func SelectItem(unusedItems []db.Item, currentTheta float64) db.Item {
 	if len(unusedItems) == 0 {
 		return db.Item{}
 	}
 
-	// 1. Find the minimum distance
-	minDiff := math.MaxFloat64
-	for _, item := range unusedItems {
-		diff := math.Abs(item.DifficultyB - currentTheta)
-		if diff < minDiff {
-			minDiff = diff
-		}
+	// Sort a copy of items by their distance to the current theta estimate
+	items := make([]db.Item, len(unusedItems))
+	copy(items, unusedItems)
+
+	sort.Slice(items, func(i, j int) bool {
+		diffI := math.Abs(items[i].DifficultyB - currentTheta)
+		diffJ := math.Abs(items[j].DifficultyB - currentTheta)
+		return diffI < diffJ
+	})
+
+	// Pick randomly from the top 5 closest candidates
+	n := 5
+	if len(items) < n {
+		n = len(items)
 	}
 
-	// 2. Collect all items within 0.1 logit of the minimum distance
-	const threshold = 0.1
-	var candidates []db.Item
-	for _, item := range unusedItems {
-		diff := math.Abs(item.DifficultyB - currentTheta)
-		if diff <= minDiff+threshold {
-			candidates = append(candidates, item)
-		}
-	}
-
-	// 3. Randomly select from candidates
 	r := rand.New(rand.NewSource(time.Now().UnixNano()))
-	return candidates[r.Intn(len(candidates))]
+	return items[r.Intn(n)]
 }
 
 // IsStoppingRuleMet checks if the EAP engine has sufficient confidence to stop testing the current domain.
