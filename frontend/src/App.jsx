@@ -6,6 +6,7 @@ export default function App() {
   const [screen, setScreen] = useState('LANDING'); // LANDING, TESTING, TRANSITION, RESULTS, DASHBOARD, SRS_REVIEW, MOCK_EXAM, MOCK_RESULTS
   const [expectedLevel, setExpectedLevel] = useState('N4');
   const [apiToken, setApiToken] = useState(() => localStorage.getItem('api_token') || '');
+  const [userName, setUserName] = useState(() => localStorage.getItem('user_name') || '');
   
   // Persistence of placement session
   const [sessionId, setSessionId] = useState(() => {
@@ -601,12 +602,29 @@ export default function App() {
 
       {screen === 'LANDING' && (
         <section id="landing-screen">
-          <h1 id="landing-title">JLPT Placement & SRS Adapt</h1>
+          <h1 id="landing-title">{userName ? `Welcome, ${userName}! 👋` : 'JLPT Placement & SRS Adapt'}</h1>
           <p className="subtitle">Adaptive statistical placement tests + SuperMemo practice engine</p>
 
           {error && <div className="feedback-box feedback-error" role="alert">{error}</div>}
 
           <div style={{ display: 'grid', gap: '20px' }}>
+            <div>
+              <label htmlFor="name-input" style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#9ca3af' }}>
+                Your Name
+              </label>
+              <input 
+                id="name-input"
+                type="text" 
+                className="input-field" 
+                placeholder="Enter your name for personalization" 
+                value={userName}
+                onChange={(e) => {
+                  setUserName(e.target.value);
+                  localStorage.setItem('user_name', e.target.value);
+                }}
+              />
+            </div>
+
             <div>
               <label htmlFor="token-input" style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#9ca3af' }}>
                 API Access Token (Optional)
@@ -811,7 +829,7 @@ Please break down the vocabulary, kanji, grammar rules, and particle usage to he
 
       {screen === 'DASHBOARD' && (
         <section id="dashboard-screen" className="animate-fade-in">
-          <h2>Daily Study Dashboard</h2>
+          <h2>{userName ? `${userName}'s Study Dashboard` : 'Daily Study Dashboard'}</h2>
           
           {error && <div className="feedback-box feedback-error" role="alert">{error}</div>}
 
