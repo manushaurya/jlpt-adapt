@@ -94,19 +94,25 @@ export default function App() {
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;');
 
+    // Clean up LaTeX remnants
+    html = html
+      .replace(/\$\\rightarrow\$/g, '→')
+      .replace(/\\rightarrow/g, '→')
+      .replace(/\$/g, '');
+
     // Headers (###, ##, #)
-    html = html.replace(/^### (.*$)/gim, '<h5 style="color:#60a5fa;margin:8px 0 4px 0;font-weight:600;">$1</h5>');
-    html = html.replace(/^## (.*$)/gim, '<h4 style="color:#60a5fa;margin:12px 0 6px 0;font-weight:600;">$1</h4>');
-    html = html.replace(/^# (.*$)/gim, '<h3 style="color:#60a5fa;margin:16px 0 8px 0;font-weight:600;">$1</h3>');
+    html = html.replace(/^### (.*$)/gim, '<h5 style="color:var(--color-accent);margin:8px 0 4px 0;font-weight:600;">$1</h5>');
+    html = html.replace(/^## (.*$)/gim, '<h4 style="color:var(--color-accent);margin:12px 0 6px 0;font-weight:600;">$1</h4>');
+    html = html.replace(/^# (.*$)/gim, '<h3 style="color:var(--color-accent);margin:16px 0 8px 0;font-weight:600;">$1</h3>');
 
     // Bold (**text**)
-    html = html.replace(/\*\*(.*?)\*\*/g, '<strong style="color:#ffffff;font-weight:700;">$1</strong>');
+    html = html.replace(/\*\*(.*?)\*\*/g, '<strong style="font-weight:700;">$1</strong>');
 
     // Italic (*text*)
     html = html.replace(/\*(.*?)\*/g, '<em style="font-style:italic;">$1</em>');
 
     // Code inline (`code`)
-    html = html.replace(/`(.*?)`/g, '<code style="background:rgba(255,255,255,0.08);padding:2px 6px;border-radius:4px;font-family:monospace;font-size:12px;color:#fca5a5;">$1</code>');
+    html = html.replace(/`(.*?)`/g, '<code class="markdown-code">$1</code>');
 
     // Bullet points
     html = html.replace(/^\s*[-*]\s+(.*$)/gim, '<li style="margin-left:16px;list-style-type:disc;padding:2px 0;">$1</li>');
