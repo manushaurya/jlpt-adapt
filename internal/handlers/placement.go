@@ -151,7 +151,7 @@ func (h *PlacementHandler) Answer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	domain := pathParts[1]
-	if domain != "vocab" && domain != "kanji" && domain != "grammar" {
+	if domain != "kana" && domain != "vocab" && domain != "kanji" && domain != "grammar" {
 		http.Error(w, "Invalid domain", http.StatusBadRequest)
 		return
 	}
