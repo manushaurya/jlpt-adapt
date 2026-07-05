@@ -737,14 +737,14 @@ Please break down the vocabulary, kanji, grammar rules, and particle usage to he
             {(agentLoading || agentExplanation) && (
               <div style={{ flex: '1 1 300px', maxWidth: '380px', display: 'flex', flexDirection: 'column', gap: '16px', marginTop: '24px' }}>
                 {agentLoading && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px', color: 'var(--text-secondary)', background: '#ffffff', border: '1px solid rgba(139, 92, 246, 0.1)', borderRadius: '12px', boxShadow: '0 4px 15px rgba(0,0,0,0.02)' }}>
+                  <div className="agent-loading-box">
                     <div className="spinner" style={{ width: '20px', height: '20px', border: '2px solid rgba(15,23,42,0.1)', borderTop: '2px solid var(--color-accent)', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
                     <span>Consulting the JLPT Specialist Agents...</span>
                   </div>
                 )}
 
                 {agentExplanation && (
-                  <div className="agent-explanation-box animate-fade-in" style={{ background: '#ffffff', border: '1px solid rgba(139, 92, 246, 0.2)', borderRadius: '16px', padding: '20px', color: 'var(--text-primary)', fontSize: '14px', lineHeight: '1.6', textAlign: 'left', boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.05)' }}>
+                  <div className="agent-explanation-box animate-fade-in">
                     <h4 style={{ margin: '0 0 12px 0', color: 'var(--color-accent)', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '15px', fontWeight: 600 }}>🎓 Study Sensei Explanation</h4>
                     <div>{renderMarkdown(agentExplanation)}</div>
                   </div>
@@ -1090,14 +1090,14 @@ Please break down the vocabulary, kanji, grammar rules, and particle usage to he
             {(agentLoading || agentExplanation) && (
               <div style={{ flex: '1 1 300px', maxWidth: '380px', display: 'flex', flexDirection: 'column', gap: '16px', marginTop: '24px' }}>
                 {agentLoading && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px', color: 'var(--text-secondary)', background: '#ffffff', border: '1px solid rgba(139, 92, 246, 0.1)', borderRadius: '12px', boxShadow: '0 4px 15px rgba(0,0,0,0.02)' }}>
+                  <div className="agent-loading-box">
                     <div className="spinner" style={{ width: '20px', height: '20px', border: '2px solid rgba(15,23,42,0.1)', borderTop: '2px solid var(--color-accent)', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
                     <span>Consulting the JLPT Specialist Agents...</span>
                   </div>
                 )}
 
                 {agentExplanation && (
-                  <div className="agent-explanation-box animate-fade-in" style={{ background: '#ffffff', border: '1px solid rgba(139, 92, 246, 0.2)', borderRadius: '16px', padding: '20px', color: 'var(--text-primary)', fontSize: '14px', lineHeight: '1.6', textAlign: 'left', boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.05)' }}>
+                  <div className="agent-explanation-box animate-fade-in">
                     <h4 style={{ margin: '0 0 12px 0', color: 'var(--color-accent)', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '15px', fontWeight: 600 }}>🎓 Study Sensei Explanation</h4>
                     <div>{renderMarkdown(agentExplanation)}</div>
                   </div>
