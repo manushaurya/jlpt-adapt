@@ -230,7 +230,7 @@ body[data-theme="light"] .input-field option {
 }
 
 /* Choice Buttons */
-.choices-list {
+.choice-list {
   display: flex;
   flex-direction: column;
   gap: 10px;
