@@ -25,6 +25,31 @@ func corsHandler(next http.Handler) http.Handler {
 	})
 }
 
+type responseWriter struct {
+	http.ResponseWriter
+	status int
+}
+
+func (rw *responseWriter) WriteHeader(code int) {
+	rw.status = code
+	rw.ResponseWriter.WriteHeader(code)
+}
+
+func (rw *responseWriter) Write(b []byte) (int, error) {
+	return rw.ResponseWriter.Write(b)
+}
+
+// loggerMiddleware logs incoming HTTP requests and response statuses
+func loggerMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		rw := &responseWriter{ResponseWriter: w, status: http.StatusOK}
+		next.ServeHTTP(rw, r)
+		log.Printf("[HTTP] %s %s %s -> %d", r.Method, r.URL.Path, r.RemoteAddr, rw.status)
+	})
+}
+
+
+
 func main() {
 	dbPath := os.Getenv("DB_PATH")
 	if dbPath == "" {
@@ -93,7 +118,7 @@ func main() {
 		return "Disabled (No API_TOKEN set in env)"
 	}())
 
-	handlerStack := corsHandler(middleware.TokenAuth(mux))
+	handlerStack := corsHandler(loggerMiddleware(middleware.TokenAuth(mux)))
 	if err := http.ListenAndServe(":"+port, handlerStack); err != nil {
 		log.Fatalf("Server failed to start: %v", err)
 	}

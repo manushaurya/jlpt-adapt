@@ -19,11 +19,11 @@ type ItemContent struct {
 }
 
 type Item struct {
-	ID          int64
-	Domain      string
-	Content     ItemContent
-	JLPTLevel   string
-	DifficultyB float64
+	ID          int64       `json:"id"`
+	Domain      string      `json:"domain"`
+	Content     ItemContent `json:"content"`
+	JLPTLevel   string      `json:"jlpt_level"`
+	DifficultyB float64     `json:"difficulty_b"`
 }
 
 // Open opens the SQLite database and executes schema initialization.
