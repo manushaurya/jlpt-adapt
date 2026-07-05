@@ -76,6 +76,8 @@ export default function App() {
     localStorage.setItem('theme', theme);
   }, [theme]);
 
+  const AGENT_BASE = 'http://127.0.0.1:8081';
+
   const getAgentSessionId = () => {
     let id = localStorage.getItem('agent_session_id');
     if (!id) {
