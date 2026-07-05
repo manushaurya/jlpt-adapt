@@ -549,14 +549,20 @@ export default function App() {
 
   return (
     <main className="app-card animate-fade-in" style={{ position: 'relative' }}>
-      {/* Theme Toggle Button */}
       <button 
-        onClick={() => setTheme(prev => prev === 'dark' ? 'light' : 'dark')}
+        onClick={() => {
+          console.log('Theme toggle clicked!');
+          setTheme(prev => {
+            const next = prev === 'dark' ? 'light' : 'dark';
+            console.log('Setting theme to:', next);
+            return next;
+          });
+        }}
         style={{
           position: 'absolute',
           top: '20px',
           right: '20px',
-          background: 'rgba(255, 255, 255, 0.05)',
+          background: 'rgba(255, 255, 255, 0.1)',
           border: '1px solid var(--border)',
           borderRadius: '50%',
           width: '36px',
@@ -567,7 +573,8 @@ export default function App() {
           justifyContent: 'center',
           fontSize: '16px',
           color: 'var(--text-primary)',
-          zIndex: 10,
+          zIndex: 999999,
+          pointerEvents: 'auto',
         }}
         title="Toggle Theme"
       >
