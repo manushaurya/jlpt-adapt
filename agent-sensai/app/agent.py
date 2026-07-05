@@ -25,7 +25,7 @@ mcp_tools = McpToolset(
 # 3. Define Domain Specialist Agents (Execution Tier: Gemini 1.5 Flash)
 vocab_agent = Agent(
     name="vocab_agent",
-    model="gemini-2.5-flash",
+    model="gemini-1.5-flash",
     description="Specialist agent for Japanese vocabulary. Explains word meanings, usage, nuances, and reviews vocabulary items.",
     instruction="""
     You are the Vocab Specialist for JLPT Sensai. 
@@ -40,7 +40,7 @@ vocab_agent = Agent(
 
 kanji_agent = Agent(
     name="kanji_agent",
-    model="gemini-2.5-flash",
+    model="gemini-1.5-flash",
     description="Specialist agent for Kanji characters. Explains readings (Onyomi/Kunyomi), stroke order, character components, and reviews kanji items.",
     instruction="""
     You are the Kanji Specialist for JLPT Sensai. 
@@ -55,7 +55,7 @@ kanji_agent = Agent(
 
 grammar_agent = Agent(
     name="grammar_agent",
-    model="gemini-2.5-flash",
+    model="gemini-1.5-flash",
     description="Specialist agent for Japanese sentence structures and particles. Explains particle usage and reviews grammar items.",
     instruction="""
     You are the Grammar Specialist for JLPT Sensai. 
@@ -70,7 +70,7 @@ grammar_agent = Agent(
 
 kana_agent = Agent(
     name="kana_agent",
-    model="gemini-2.5-flash",
+    model="gemini-1.5-flash",
     description="Specialist agent for Hiragana and Katakana. Explains character sounds, readings, and basic spelling rules.",
     instruction="""
     You are the Kana Specialist for JLPT Sensai. 
@@ -86,7 +86,7 @@ kana_agent = Agent(
 # 4. Define Orchestrator Agent (Reasoning Tier: Gemini 1.5 Pro)
 orchestrator = Agent(
     name="orchestrator",
-    model="gemini-2.5-flash",
+    model="gemini-1.5-flash",
     instruction="""
     You are the central study Orchestrator for JLPT Sensai. 
     Your role is to coordinate the user's Japanese learning journey.
@@ -106,7 +106,8 @@ orchestrator = Agent(
 )
 
 # 5. Define App instance (matches the app folder name)
+root_agent = orchestrator
 app = App(
-    root_agent=orchestrator,
+    root_agent=root_agent,
     name="app",
 )
