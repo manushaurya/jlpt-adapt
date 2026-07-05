@@ -553,6 +553,7 @@ export default function App() {
         type="button"
         onClick={(e) => {
           e.preventDefault();
+          e.stopPropagation();
           console.log('Theme toggle clicked!');
           setTheme(prev => {
             const next = prev === 'dark' ? 'light' : 'dark';
