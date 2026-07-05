@@ -271,6 +271,8 @@ func (h *PlacementHandler) Answer(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
+		_ = h.DB.LogThetaHistory(domain, currentTheta, "placement")
+
 		// Move to next domain
 		switch domain {
 		case "kana":
@@ -333,6 +335,8 @@ func (h *PlacementHandler) Answer(w http.ResponseWriter, r *http.Request) {
 				http.Error(w, fmt.Sprintf("Failed to save domain ability: %v", err), http.StatusInternalServerError)
 				return
 			}
+
+			_ = h.DB.LogThetaHistory(domain, currentTheta, "placement")
 
 			switch domain {
 			case "kana":

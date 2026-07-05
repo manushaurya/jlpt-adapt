@@ -69,6 +69,7 @@ func main() {
 
 	placementHandler := &handlers.PlacementHandler{DB: database}
 	srsHandler := &handlers.SRSHandler{DB: database}
+	projectionHandler := &handlers.ProjectionHandler{DB: database}
 
 	mux := http.NewServeMux()
 
@@ -100,6 +101,18 @@ func main() {
 	mux.HandleFunc("/progress/", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet && len(r.URL.Path) > len("/progress/") {
 			srsHandler.Progress(w, r)
+			return
+		}
+		http.NotFound(w, r)
+	})
+
+	// Mock Exams
+	mux.HandleFunc("/mock/assemble", projectionHandler.AssembleMock)
+
+	// Projection endpoints
+	mux.HandleFunc("/projection/", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet && len(r.URL.Path) > len("/projection/") {
+			projectionHandler.GetProjection(w, r)
 			return
 		}
 		http.NotFound(w, r)

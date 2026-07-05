@@ -120,6 +120,13 @@ func (db *DB) initSchema() error {
 			key TEXT PRIMARY KEY,
 			value TEXT NOT NULL
 		);`,
+
+		`CREATE TABLE IF NOT EXISTS theta_history (
+			domain TEXT NOT NULL,
+			theta REAL NOT NULL,
+			recorded_at DATE NOT NULL,
+			source TEXT NOT NULL
+		);`,
 	}
 
 	for _, query := range schema {
