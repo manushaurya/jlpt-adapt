@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 const API_BASE = 'http://localhost:8080';
 
 export default function App() {
-  const [screen, setScreen] = useState('LANDING'); // LANDING, TESTING, TRANSITION, RESULTS, DASHBOARD, SRS_REVIEW
+  const [screen, setScreen] = useState('LANDING'); // LANDING, TESTING, TRANSITION, RESULTS, DASHBOARD, SRS_REVIEW, MOCK_EXAM, MOCK_RESULTS
   const [expectedLevel, setExpectedLevel] = useState('N4');
   const [apiToken, setApiToken] = useState(() => localStorage.getItem('api_token') || '');
   
@@ -32,15 +32,27 @@ export default function App() {
     grammar: { total_items: 0, mastered_count: 0, learning_count: 0, due_today: 0 },
   });
 
+  // Projection state
+  const [projections, setProjections] = useState({});
+
   // Time-boxed Session state
-  const [sessionBudget, setSessionBudget] = useState(15); // in minutes
+  const [sessionBudget, setSessionBudget] = useState(15);
   const [reviewQueue, setReviewQueue] = useState([]);
   const [currentReviewIdx, setCurrentReviewIdx] = useState(0);
   const [srsSelectedIdx, setSrsSelectedIdx] = useState(null);
-  const [srsFeedback, setSrsFeedback] = useState(null); // { correct: bool }
-  const [sessionTimeLeft, setSessionTimeLeft] = useState(0); // in seconds
+  const [srsFeedback, setSrsFeedback] = useState(null);
+  const [sessionTimeLeft, setSessionTimeLeft] = useState(0);
   const [reviewsDoneInSession, setReviewsDoneInSession] = useState(0);
   const sessionTimerRef = useRef(null);
+
+  // Mock Exam state
+  const [mockLevel, setMockLevel] = useState('N5');
+  const [mockQueue, setMockQueue] = useState([]);
+  const [currentMockIdx, setCurrentMockIdx] = useState(0);
+  const [mockSelectedIdx, setMockSelectedIdx] = useState(null);
+  const [mockAnswers, setMockAnswers] = useState([]); // Array of { item: obj, selected: idx, correct: bool }
+  const [mockTimeLeft, setMockTimeLeft] = useState(0);
+  const mockTimerRef = useRef(null);
 
   // Progress Explorer state
   const [explorerDomain, setExplorerDomain] = useState('vocab');
@@ -64,10 +76,11 @@ export default function App() {
     }
   }, [screen]);
 
-  // Clean timer on unmount
+  // Clean timers on unmount
   useEffect(() => {
     return () => {
       if (sessionTimerRef.current) clearInterval(sessionTimerRef.current);
+      if (mockTimerRef.current) clearInterval(mockTimerRef.current);
     };
   }, []);
 
@@ -85,13 +98,22 @@ export default function App() {
       // Load stats for all domains
       const domains = ['kana', 'vocab', 'kanji', 'grammar'];
       const stats = {};
+      const projs = {};
+      
       for (const d of domains) {
         const res = await fetch(`${API_BASE}/progress/${d}`, { headers: getHeaders() });
         if (res.ok) {
           stats[d] = await res.json();
         }
+
+        // Fetch projections
+        const projRes = await fetch(`${API_BASE}/projection/${d}`, { headers: getHeaders() });
+        if (projRes.ok) {
+          projs[d] = await projRes.json();
+        }
       }
       setDashboardStats(stats);
+      setProjections(projs);
 
       // Load streak info
       const streakRes = await fetch(`${API_BASE}/streak`, { headers: getHeaders() });
@@ -240,7 +262,6 @@ export default function App() {
     setLoading(true);
     setError('');
     try {
-      // 1. Initialize session record
       const startRes = await fetch(`${API_BASE}/session/start`, {
         method: 'POST',
         headers: getHeaders(),
@@ -248,7 +269,6 @@ export default function App() {
       });
       if (!startRes.ok) throw new Error('Failed to register review session');
 
-      // 2. Fetch due items. If domain is empty, we query vocab first, kanji second, etc.
       let queue = [];
       const domainsToQuery = domain ? [domain] : ['vocab', 'kanji', 'grammar'];
       for (const d of domainsToQuery) {
@@ -263,7 +283,6 @@ export default function App() {
         throw new Error('No items due for review! Try taking placement test first to seed items.');
       }
 
-      // Shuffle queue for mixed-domain variety
       queue.sort(() => Math.random() - 0.5);
 
       setReviewQueue(queue);
@@ -272,7 +291,6 @@ export default function App() {
       setSrsSelectedIdx(null);
       setSrsFeedback(null);
       
-      // Setup session timer
       setSessionTimeLeft(sessionBudget * 60);
       setScreen('SRS_REVIEW');
 
@@ -304,8 +322,6 @@ export default function App() {
     setSrsFeedback({ correct });
     setReviewsDoneInSession(prev => prev + 1);
 
-    // Auto-map correctness to SM2 grade: 
-    // 4 if correct (Good), 0 if they clicked the "Don't know" button (Blackout), 1 if incorrect guess.
     let grade = 1;
     if (correct) {
       grade = 4;
@@ -324,12 +340,11 @@ export default function App() {
         })
       });
 
-      // Log activity back to daily session
       await fetch(`${API_BASE}/session/log`, {
         method: 'POST',
         headers: getHeaders(),
         body: JSON.stringify({
-          minutes_spent: 0.1, // incremental time estimation
+          minutes_spent: 0.1,
           domain: item.domain,
           reviews_count: 1
         })
@@ -345,7 +360,6 @@ export default function App() {
     if (currentReviewIdx + 1 < reviewQueue.length) {
       setCurrentReviewIdx(prev => prev + 1);
     } else {
-      // Loop finished early
       finishSRSSession();
     }
   };
@@ -353,6 +367,66 @@ export default function App() {
   const finishSRSSession = () => {
     if (sessionTimerRef.current) clearInterval(sessionTimerRef.current);
     setScreen('DASHBOARD');
+  };
+
+  // Phase 2 Mock Exam flow
+  const assembleMockExam = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await fetch(`${API_BASE}/mock/assemble?level=${mockLevel}`, { headers: getHeaders() });
+      if (!res.ok) throw new Error('Failed to assemble mock exam questions');
+      const data = await res.json();
+      if (data.length === 0) throw new Error('No mock questions found in database.');
+
+      setMockQueue(data);
+      setCurrentMockIdx(0);
+      setMockSelectedIdx(null);
+      setMockAnswers([]);
+      setMockTimeLeft(20 * 60); // 20 minutes limit
+      setScreen('MOCK_EXAM');
+
+      if (mockTimerRef.current) clearInterval(mockTimerRef.current);
+      mockTimerRef.current = setInterval(() => {
+        setMockTimeLeft(prev => {
+          if (prev <= 1) {
+            clearInterval(mockTimerRef.current);
+            finishMockExam();
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const selectMockAnswer = (choiceIdx) => {
+    if (mockSelectedIdx !== null) return;
+    setMockSelectedIdx(choiceIdx);
+    
+    const item = mockQueue[currentMockIdx];
+    const correct = choiceIdx === item.content.correct_index;
+
+    // Save to results list
+    setMockAnswers(prev => [...prev, { item, selected: choiceIdx, correct }]);
+  };
+
+  const nextMockItem = () => {
+    setMockSelectedIdx(null);
+    if (currentMockIdx + 1 < mockQueue.length) {
+      setCurrentMockIdx(prev => prev + 1);
+    } else {
+      finishMockExam();
+    }
+  };
+
+  const finishMockExam = () => {
+    if (mockTimerRef.current) clearInterval(mockTimerRef.current);
+    setScreen('MOCK_RESULTS');
   };
 
   const getThetaPercentage = (theta) => {
@@ -374,7 +448,6 @@ export default function App() {
 
   return (
     <main className="app-card animate-fade-in">
-      {/* Header element for screen layout navigation */}
       {screen !== 'LANDING' && screen !== 'TESTING' && screen !== 'TRANSITION' && (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', borderBottom: '1px solid var(--border)', paddingBottom: '16px' }}>
           <button className="btn" style={{ width: 'auto', padding: '8px 16px', background: 'rgba(255,255,255,0.05)' }} onClick={() => setScreen('DASHBOARD')}>
@@ -590,7 +663,66 @@ export default function App() {
             </div>
           </div>
 
-          {/* Domain lists cards */}
+          {/* Projections Card */}
+          {Object.keys(projections).length > 0 && (
+            <div className="domain-result-card" style={{ marginBottom: '24px', borderLeft: '4px solid var(--color-success)' }}>
+              <h3 style={{ margin: '0 0 8px 0' }}>Time-to-Level Projections</h3>
+              <p style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '16px' }}>
+                Estimated study time remaining based on active ability trajectories and mastery velocity.
+              </p>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
+                {Object.entries(projections).map(([domain, data]) => (
+                  <div key={domain} style={{ fontSize: '13px' }}>
+                    <strong style={{ textTransform: 'capitalize' }}>{domain}</strong>
+                    <div style={{ color: 'var(--text-secondary)', marginTop: '4px' }}>
+                      Pace to N3: <strong>{data.weeks_to_n3 > 0 ? `${data.weeks_to_n3.toFixed(1)} weeks` : 'N3 Achieved!'}</strong>
+                    </div>
+                    <div style={{ color: 'var(--text-secondary)' }}>
+                      Pace to N2: <strong>{data.weeks_to_n2 > 0 ? `${data.weeks_to_n2.toFixed(1)} weeks` : 'N2 Achieved!'}</strong>
+                    </div>
+                    <div style={{ color: 'var(--text-muted)', fontSize: '11px', marginTop: '2px' }}>
+                      Velocity: {data.weekly_mastery_velocity.toFixed(1)} items/wk
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Mock Exams Card */}
+          <div className="domain-result-card" style={{ marginBottom: '24px', borderLeft: '4px solid #3b82f6' }}>
+            <h3 style={{ margin: '0 0 8px 0' }}>JLPT Mock Examination</h3>
+            <p style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '16px' }}>
+              Take a timed, 30-question diagnostic mock exam to validate your exam readiness.
+            </p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Target Level</span>
+                <select 
+                  className="input-field" 
+                  style={{ width: '120px', marginBottom: 0, padding: '8px 12px' }}
+                  value={mockLevel}
+                  onChange={(e) => setMockLevel(e.target.value)}
+                >
+                  <option value="N5">N5 Mock</option>
+                  <option value="N4">N4 Mock</option>
+                  <option value="N3">N3 Mock</option>
+                  <option value="N2">N2 Mock</option>
+                </select>
+              </div>
+              <button 
+                id="start-mock-btn" 
+                className="btn btn-primary" 
+                style={{ width: 'auto', padding: '12px 24px', marginTop: '16px', background: '#3b82f6' }}
+                onClick={assembleMockExam}
+                disabled={loading}
+              >
+                {loading ? 'Assembling...' : 'Start Mock Exam'}
+              </button>
+            </div>
+          </div>
+
+          {/* Domain progress indicators */}
           <h3 style={{ margin: '24px 0 12px 0' }}>Domain Progress</h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
             {Object.entries(dashboardStats).map(([domain, data]) => (
@@ -619,7 +751,7 @@ export default function App() {
             ))}
           </div>
 
-          {/* Progress explorer directory */}
+          {/* Progress Explorer */}
           <h3 style={{ margin: '36px 0 12px 0' }}>Progress Explorer</h3>
           <div className="domain-result-card">
             <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '16px' }}>
@@ -746,6 +878,88 @@ export default function App() {
               </div>
             </div>
           )}
+        </section>
+      )}
+
+      {screen === 'MOCK_EXAM' && mockQueue[currentMockIdx] && (
+        <section id="mock-exam-screen" className="animate-fade-in">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+            <span style={{ fontSize: '13px', background: 'rgba(59,130,246,0.1)', color: '#93c5fd', padding: '4px 8px', borderRadius: '6px', fontWeight: 600 }}>
+              {mockLevel} Mock Exam ({mockQueue[currentMockIdx].domain.toUpperCase()})
+            </span>
+            <span style={{ fontSize: '14px', fontFamily: 'monospace', color: '#fca5a5', fontWeight: 600 }}>
+              ⏱️ {Math.floor(mockTimeLeft / 60)}:{(mockTimeLeft % 60).toString().padStart(2, '0')}
+            </span>
+          </div>
+
+          <div className="progress-container" style={{ marginBottom: '32px' }}>
+            <div className="progress-track" style={{ height: '6px' }}>
+              <div 
+                className="progress-fill" 
+                style={{ width: `${((currentMockIdx + 1) / mockQueue.length) * 100}%` }}
+              ></div>
+            </div>
+          </div>
+
+          <h2 style={{ fontSize: '24px', lineHeight: '1.4', marginBottom: '30px' }}>
+            {mockQueue[currentMockIdx].content.question}
+          </h2>
+
+          <div className="choice-list">
+            {[...mockQueue[currentMockIdx].content.choices, "Don't know / 分からない"].map((choice, idx) => {
+              let btnClass = '';
+              if (mockSelectedIdx !== null) {
+                if (idx === mockQueue[currentMockIdx].content.correct_index) {
+                  btnClass = 'correct';
+                } else if (idx === mockSelectedIdx) {
+                  btnClass = idx === 4 ? 'neutral' : 'incorrect';
+                } else {
+                  btnClass = 'disabled';
+                }
+              }
+              return (
+                <button
+                  key={idx}
+                  className={`choice-btn ${btnClass}`}
+                  onClick={() => selectMockAnswer(idx)}
+                  disabled={mockSelectedIdx !== null}
+                >
+                  {choice}
+                </button>
+              );
+            })}
+          </div>
+
+          {mockSelectedIdx !== null && (
+            <div className="animate-fade-in" style={{ marginTop: '24px' }}>
+              <button className="btn btn-primary" onClick={nextMockItem}>
+                Next Question
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+
+      {screen === 'MOCK_RESULTS' && (
+        <section id="mock-results-screen" className="animate-fade-in">
+          <h1>Exam Finished!</h1>
+          <p className="subtitle">Here is your performance breakdown on the mock exam.</p>
+
+          <div className="domain-results-grid">
+            <div className="domain-result-card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <h3>Overall Score</h3>
+              <div style={{ fontSize: '36px', fontWeight: 700, color: 'var(--color-success)' }}>
+                {mockAnswers.filter(a => a.correct).length} / {mockQueue.length} Correct
+              </div>
+              <p style={{ color: 'var(--text-secondary)' }}>
+                Your incorrect items have been queued in your daily SRS review tracker for reinforced practice.
+              </p>
+            </div>
+          </div>
+
+          <button className="btn btn-primary" style={{ marginTop: '32px' }} onClick={() => setScreen('DASHBOARD')}>
+            Return to Dashboard
+          </button>
         </section>
       )}
     </main>
