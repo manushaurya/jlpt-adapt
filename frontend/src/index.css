@@ -168,6 +168,16 @@ h2 {
   box-shadow: 0 0 10px rgba(168, 85, 247, 0.15);
 }
 
+.input-field option {
+  background: #14161f;
+  color: #f3f4f6;
+}
+
+body[data-theme="light"] .input-field option {
+  background: #ffffff !important;
+  color: #0f172a !important;
+}
+
 /* Premium Buttons */
 .btn {
   display: inline-flex;
