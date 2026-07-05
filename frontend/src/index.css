@@ -90,23 +90,30 @@ body {
     radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.1) 0px, transparent 50%),
     radial-gradient(at 100% 100%, rgba(168, 85, 247, 0.1) 0px, transparent 50%);
   background-attachment: fixed;
-  min-height: 100vh;
+  height: 100vh;
   display: flex;
   justify-content: center;
   align-items: center;
-  overflow-x: hidden;
+  overflow: hidden;
 }
 
 #root {
   width: 100%;
   max-width: 1050px;
-  margin: 40px auto;
-  padding: 0 20px;
+  height: 100vh;
+  max-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
   box-sizing: border-box;
 }
 
 /* Glassmorphism Card Container */
 .app-card {
+  width: 100%;
+  height: 100%;
+  max-height: calc(100vh - 40px);
   background: var(--bg-card);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -116,6 +123,10 @@ body {
   box-shadow: var(--shadow-lg);
   transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
   text-align: left;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 .app-card:hover {
@@ -538,4 +549,95 @@ body[data-theme="light"] .agent-explanation-box {
   background: #ffffff !important;
   border-color: rgba(139, 92, 246, 0.2) !important;
   box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.05) !important;
+}
+
+.app-card section {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.split-container {
+  display: flex;
+  gap: 30px;
+  height: 100%;
+  overflow: hidden;
+  flex-wrap: nowrap;
+}
+
+.quiz-left-panel {
+  flex: 1 1 450px;
+  height: 100%;
+  overflow-y: auto;
+  padding-right: 12px;
+  box-sizing: border-box;
+}
+
+.quiz-right-panel {
+  width: 380px;
+  flex-shrink: 0;
+  height: 100%;
+  overflow-y: auto;
+  padding-right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+}
+
+#landing-screen {
+  overflow-y: auto;
+  padding-right: 8px;
+}
+
+/* Beautiful custom scrollbars for bounded panels */
+.quiz-left-panel::-webkit-scrollbar,
+.quiz-right-panel::-webkit-scrollbar,
+#landing-screen::-webkit-scrollbar {
+  width: 6px;
+}
+.quiz-left-panel::-webkit-scrollbar-thumb,
+.quiz-right-panel::-webkit-scrollbar-thumb,
+#landing-screen::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 3px;
+}
+.quiz-left-panel::-webkit-scrollbar-thumb:hover,
+.quiz-right-panel::-webkit-scrollbar-thumb:hover,
+#landing-screen::-webkit-scrollbar-thumb:hover {
+  background: var(--color-accent);
+}
+
+@media (max-width: 768px) {
+  body {
+    height: auto;
+    overflow-y: auto;
+  }
+  #root {
+    height: auto;
+    max-height: none;
+    padding: 10px;
+  }
+  .app-card {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+  .app-card section {
+    height: auto;
+    overflow: visible;
+  }
+  .split-container {
+    flex-direction: column;
+    height: auto;
+    overflow: visible;
+  }
+  .quiz-left-panel, 
+  .quiz-right-panel {
+    height: auto;
+    width: 100%;
+    overflow-y: visible;
+    padding-right: 0;
+  }
 }

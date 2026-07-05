@@ -654,8 +654,8 @@ export default function App() {
 
       {screen === 'TESTING' && currentItem && (
         <section id="quiz-screen">
-          <div style={{ display: 'flex', gap: '30px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
-            <div style={{ flex: '1 1 450px' }}>
+          <div className="split-container">
+            <div className="quiz-left-panel">
               <div className="progress-container">
                 <div className="progress-header">
                   <span style={{ textTransform: 'capitalize', fontWeight: 600 }}>{currentDomain} Domain</span>
@@ -735,7 +735,7 @@ Please break down the vocabulary, kanji, grammar rules, and particle usage to he
             </div>
 
             {(agentLoading || agentExplanation) && (
-              <div style={{ flex: '1 1 300px', maxWidth: '380px', display: 'flex', flexDirection: 'column', gap: '16px', marginTop: '24px' }}>
+              <div className="quiz-right-panel">
                 {agentLoading && (
                   <div className="agent-loading-box">
                     <div className="spinner" style={{ width: '20px', height: '20px', border: '2px solid rgba(15,23,42,0.1)', borderTop: '2px solid var(--color-accent)', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
@@ -996,8 +996,8 @@ Please break down the vocabulary, kanji, grammar rules, and particle usage to he
 
       {screen === 'SRS_REVIEW' && reviewQueue[currentReviewIdx] && (
         <section id="srs-review-screen" className="animate-fade-in">
-          <div style={{ display: 'flex', gap: '30px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
-            <div style={{ flex: '1 1 450px' }}>
+          <div className="split-container">
+            <div className="quiz-left-panel">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                 <span style={{ fontSize: '13px', background: 'rgba(139,92,246,0.1)', color: 'var(--color-accent)', padding: '4px 8px', borderRadius: '6px', fontWeight: 600 }}>
                   {reviewQueue[currentReviewIdx].domain.toUpperCase()} Review
@@ -1088,7 +1088,7 @@ Please break down the vocabulary, kanji, grammar rules, and particle usage to he
             </div>
 
             {(agentLoading || agentExplanation) && (
-              <div style={{ flex: '1 1 300px', maxWidth: '380px', display: 'flex', flexDirection: 'column', gap: '16px', marginTop: '24px' }}>
+              <div className="quiz-right-panel">
                 {agentLoading && (
                   <div className="agent-loading-box">
                     <div className="spinner" style={{ width: '20px', height: '20px', border: '2px solid rgba(15,23,42,0.1)', borderTop: '2px solid var(--color-accent)', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
