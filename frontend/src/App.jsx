@@ -76,6 +76,20 @@ export default function App() {
     localStorage.setItem('theme', theme);
   }, [theme]);
 
+  useEffect(() => {
+    const observer = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        if (mutation.attributeName === 'data-theme') {
+          const val = document.documentElement.getAttribute('data-theme');
+          console.log('DOM MUTATION OBSERVER: html data-theme attribute changed to:', val);
+          console.trace('Trace of data-theme mutation:');
+        }
+      });
+    });
+    observer.observe(document.documentElement, { attributes: true });
+    return () => observer.disconnect();
+  }, []);
+
   const AGENT_BASE = 'http://localhost:8081';
 
   const getAgentSessionId = () => {
