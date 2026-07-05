@@ -462,7 +462,7 @@ export default function App() {
                 if (idx === currentItem.content.correct_index) {
                   btnClass = 'correct';
                 } else if (idx === selectedIdx) {
-                  btnClass = 'incorrect';
+                  btnClass = idx === 4 ? 'neutral' : 'incorrect';
                 } else {
                   btnClass = 'disabled';
                 }
@@ -483,8 +483,12 @@ export default function App() {
 
           {answerResult && (
             <div className="animate-fade-in" style={{ marginTop: '24px' }}>
-              <div className={`feedback-box ${answerResult.correct ? 'feedback-success' : 'feedback-error'}`}>
-                {answerResult.correct ? '✓ Correct Answer!' : '✗ Incorrect Answer.'}
+              <div className={`feedback-box ${
+                answerResult.correct ? 'feedback-success' : 
+                selectedIdx === 4 ? 'feedback-neutral' : 'feedback-error'
+              }`}>
+                {answerResult.correct ? '✓ Correct Answer!' : 
+                 selectedIdx === 4 ? '❔ Marked as unknown.' : '✗ Incorrect Answer.'}
               </div>
               <button id="next-btn" className="btn btn-primary" style={{ marginTop: '16px' }} onClick={proceedNext}>
                 {answerResult.finished_all ? 'View Results' : 'Next'}
@@ -705,7 +709,7 @@ export default function App() {
                 if (idx === reviewQueue[currentReviewIdx].content.correct_index) {
                   btnClass = 'correct';
                 } else if (idx === srsSelectedIdx) {
-                  btnClass = 'incorrect';
+                  btnClass = idx === 4 ? 'neutral' : 'incorrect';
                 } else {
                   btnClass = 'disabled';
                 }
@@ -725,8 +729,12 @@ export default function App() {
 
           {srsFeedback && (
             <div className="animate-fade-in" style={{ marginTop: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div className={`feedback-box ${srsFeedback.correct ? 'feedback-success' : 'feedback-error'}`}>
-                {srsFeedback.correct ? '✓ Correct! Repetitions increased.' : '✗ Incorrect. Item scheduled for sooner review.'}
+              <div className={`feedback-box ${
+                srsFeedback.correct ? 'feedback-success' : 
+                srsSelectedIdx === 4 ? 'feedback-neutral' : 'feedback-error'
+              }`}>
+                {srsFeedback.correct ? '✓ Correct! Repetitions increased.' : 
+                 srsSelectedIdx === 4 ? '❔ Marked as unknown. Item scheduled for review.' : '✗ Incorrect. Item scheduled for sooner review.'}
               </div>
               <div style={{ display: 'flex', gap: '12px' }}>
                 <button className="btn btn-primary" onClick={nextSRSItem}>

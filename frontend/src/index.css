@@ -203,6 +203,12 @@ h2 {
   color: #fecaca;
 }
 
+.choice-btn.neutral {
+  background: rgba(59, 130, 246, 0.15);
+  border-color: #3b82f6;
+  color: #93c5fd;
+}
+
 .choice-btn.disabled {
   opacity: 0.6;
   cursor: not-allowed;
@@ -230,6 +236,12 @@ h2 {
   background: rgba(239, 68, 68, 0.1);
   border: 1px solid rgba(239, 68, 68, 0.3);
   color: #ef4444;
+}
+
+.feedback-neutral {
+  background: rgba(59, 130, 246, 0.1);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  color: #3b82f6;
 }
 
 /* Progress bar system */
