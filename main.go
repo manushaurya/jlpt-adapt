@@ -1,0 +1,83 @@
+package main
+
+import (
+	"log"
+	"net/http"
+	"os"
+
+	"jlpt-sensai/internal/db"
+	"jlpt-sensai/internal/handlers"
+	"jlpt-sensai/internal/middleware"
+)
+
+// corsHandler adds CORS headers to the response
+func corsHandler(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Methods", "POST, GET, OPTIONS, PUT, DELETE")
+		w.Header().Set("Access-Control-Allow-Headers", "Accept, Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, Authorization")
+
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func main() {
+	dbPath := os.Getenv("DB_PATH")
+	if dbPath == "" {
+		dbPath = "jlpt_sensai.db"
+	}
+
+	database, err := db.Open(dbPath)
+	if err != nil {
+		log.Fatalf("Failed to open database at %s: %v", dbPath, err)
+	}
+	defer database.Close()
+
+	// Seed database with mock questions if empty
+	if err := database.SeedMockDataIfEmpty(); err != nil {
+		log.Fatalf("Failed to seed database: %v", err)
+	}
+
+	placementHandler := &handlers.PlacementHandler{DB: database}
+
+	mux := http.NewServeMux()
+
+	// Placement API endpoints
+	mux.HandleFunc("/placement/start", placementHandler.Start)
+	mux.HandleFunc("/placement/vocab/answer", placementHandler.Answer)
+	mux.HandleFunc("/placement/kanji/answer", placementHandler.Answer)
+	mux.HandleFunc("/placement/grammar/answer", placementHandler.Answer)
+	mux.HandleFunc("/placement/result", placementHandler.Result) // Route pattern handler handles paths with wildcard subparts or path analysis
+	
+	// Fallback to extract wildcard for result (e.g. /placement/{session_id}/result)
+	mux.HandleFunc("/placement/", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet && len(r.URL.Path) > len("/placement/") {
+			placementHandler.Result(w, r)
+			return
+		}
+		http.NotFound(w, r)
+	})
+
+	// Wrap routes with Auth middleware and CORS
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+
+	log.Printf("Starting JLPT Sensai backend on port %s...", port)
+	log.Printf("Auth Token Configuration: %s", func() string {
+		if os.Getenv("API_TOKEN") != "" {
+			return "Bearer Token Enabled"
+		}
+		return "Disabled (No API_TOKEN set in env)"
+	}())
+
+	handlerStack := corsHandler(middleware.TokenAuth(mux))
+	if err := http.ListenAndServe(":"+port, handlerStack); err != nil {
+		log.Fatalf("Server failed to start: %v", err)
+	}
+}

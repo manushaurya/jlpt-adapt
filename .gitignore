@@ -22,3 +22,16 @@ dist/
 build/
 .npm
 .eslintcache
+
+# Binaries
+jlpt-sensai-bin
+*-bin
+*.exe
+*.dll
+*.so
+*.dylib
+
+# SQLite Database
+*.db
+*.db-journal
+*.db-wal
