@@ -610,97 +610,106 @@ export default function App() {
 
       {screen === 'TESTING' && currentItem && (
         <section id="quiz-screen">
-          <div className="progress-container">
-            <div className="progress-header">
-              <span style={{ textTransform: 'capitalize', fontWeight: 600 }}>{currentDomain} Domain</span>
-              <span>Question {itemsAdministered} of 15 max</span>
-            </div>
-            <div className="progress-track">
-              <div className="progress-fill" style={{ width: `${(itemsAdministered / 15) * 100}%` }}></div>
-            </div>
-          </div>
-
-          <h2 id="question-text" style={{ fontSize: '24px', lineHeight: '1.4', margin: '30px 0' }}>
-            {currentItem.content.question}
-          </h2>
-
-          <div className="choice-list">
-            {[...currentItem.content.choices, "Don't know / 分からない"].map((choice, idx) => {
-              let btnClass = '';
-              if (selectedIdx !== null) {
-                if (idx === currentItem.content.correct_index) {
-                  btnClass = 'correct';
-                } else if (idx === selectedIdx) {
-                  btnClass = idx === 4 ? 'neutral' : 'incorrect';
-                } else {
-                  btnClass = 'disabled';
-                }
-              }
-              return (
-                <button
-                  key={idx}
-                  id={`choice-btn-${idx}`}
-                  className={`choice-btn ${btnClass}`}
-                  onClick={() => submitAnswer(idx)}
-                  disabled={selectedIdx !== null}
-                >
-                  {choice}
-                </button>
-              );
-            })}
-          </div>
-
-          {answerResult && (
-            <div className="animate-fade-in" style={{ marginTop: '24px' }}>
-              <div className={`feedback-box ${
-                answerResult.correct ? 'feedback-success' : 
-                selectedIdx === 4 ? 'feedback-neutral' : 'feedback-error'
-              }`}>
-                {answerResult.correct ? '✓ Correct Answer!' : 
-                 selectedIdx === 4 ? '❔ Marked as unknown.' : '✗ Incorrect Answer.'}
+          <div style={{ display: 'flex', gap: '30px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
+            <div style={{ flex: '1 1 450px' }}>
+              <div className="progress-container">
+                <div className="progress-header">
+                  <span style={{ textTransform: 'capitalize', fontWeight: 600 }}>{currentDomain} Domain</span>
+                  <span>Question {itemsAdministered} of 15 max</span>
+                </div>
+                <div className="progress-track">
+                  <div className="progress-fill" style={{ width: `${(itemsAdministered / 15) * 100}%` }}></div>
+                </div>
               </div>
-              <div style={{ display: 'flex', gap: '12px', marginTop: '16px' }}>
-                <button id="next-btn" className="btn btn-primary" style={{ margin: 0 }} onClick={proceedNext}>
-                  {answerResult.finished_all ? 'View Results' : 'Next'}
-                </button>
-                {!agentExplanation && !agentLoading && (
-                  <button 
-                    className="btn" 
-                    style={{ background: 'linear-gradient(135deg, #2563eb, #1d4ed8)', color: '#ffffff', border: 'none', padding: '12px 20px', borderRadius: '8px', fontWeight: '600', cursor: 'pointer', margin: 0 }}
-                    onClick={() => {
-                      const qText = currentItem.content.question;
-                      const choices = currentItem.content.choices.join(', ');
-                      const corrIdx = currentItem.content.correct_index;
-                      const userSel = selectedIdx;
-                      const prompt = `Explain the following Japanese ${currentItem.domain} question: "${qText}".
+
+              <h2 id="question-text" style={{ fontSize: '24px', lineHeight: '1.4', margin: '30px 0' }}>
+                {currentItem.content.question}
+              </h2>
+
+              <div className="choice-list">
+                {[...currentItem.content.choices, "Don't know / 分からない"].map((choice, idx) => {
+                  let btnClass = '';
+                  if (selectedIdx !== null) {
+                    if (idx === currentItem.content.correct_index) {
+                      btnClass = 'correct';
+                    } else if (idx === selectedIdx) {
+                      btnClass = idx === 4 ? 'neutral' : 'incorrect';
+                    } else {
+                      btnClass = 'disabled';
+                    }
+                  }
+                  return (
+                    <button
+                      key={idx}
+                      id={`choice-btn-${idx}`}
+                      className={`choice-btn ${btnClass}`}
+                      onClick={() => submitAnswer(idx)}
+                      disabled={selectedIdx !== null}
+                    >
+                      {choice}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {answerResult && (
+                <div className="animate-fade-in" style={{ marginTop: '24px' }}>
+                  <div className={`feedback-box ${
+                    answerResult.correct ? 'feedback-success' : 
+                    selectedIdx === 4 ? 'feedback-neutral' : 'feedback-error'
+                  }`}>
+                    {answerResult.correct ? '✓ Correct Answer!' : 
+                     selectedIdx === 4 ? '❔ Marked as unknown.' : '✗ Incorrect Answer.'}
+                  </div>
+                  <div style={{ display: 'flex', gap: '12px', marginTop: '16px' }}>
+                    <button id="next-btn" className="btn btn-primary" style={{ margin: 0 }} onClick={proceedNext}>
+                      {answerResult.finished_all ? 'View Results' : 'Next'}
+                    </button>
+                    {!agentExplanation && !agentLoading && (
+                      <button 
+                        className="btn" 
+                        style={{ background: 'var(--gradient-accent)', color: '#ffffff', border: 'none', padding: '12px 20px', borderRadius: '8px', fontWeight: '600', cursor: 'pointer', margin: 0 }}
+                        onClick={() => {
+                          const qText = currentItem.content.question;
+                          const choices = currentItem.content.choices.join(', ');
+                          const corrIdx = currentItem.content.correct_index;
+                          const userSel = selectedIdx;
+                          const prompt = `Explain the following Japanese ${currentItem.domain} question: "${qText}".
 The choices are: [${choices}].
 The correct choice is index ${corrIdx} (which is "${currentItem.content.choices[corrIdx]}").
 The user chose index ${userSel} (which is "${userSel === 4 ? "Don't know / 分からない" : currentItem.content.choices[userSel]}").
 Please break down the vocabulary, kanji, grammar rules, and particle usage to help the student understand. Also provide a simple mnemonic rule to remember this. Keep the tone encouraging.`;
-                      askAgent(prompt);
-                    }}
-                  >
-                    🎓 Ask Sensei (AI)
-                  </button>
-                )}
-              </div>
-
-              {agentLoading && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', color: '#93c5fd', marginTop: '16px' }}>
-                  <div className="spinner" style={{ width: '20px', height: '20px', border: '2px solid rgba(255,255,255,0.1)', borderTop: '2px solid #3b82f6', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
-                  <span>Consulting the JLPT Specialist Agents...</span>
-                </div>
-              )}
-
-              {agentExplanation && (
-                <div className="agent-explanation-box animate-fade-in" style={{ background: 'rgba(30, 41, 59, 0.5)', border: '1px solid rgba(147, 197, 253, 0.15)', borderRadius: '12px', padding: '16px', marginTop: '16px', color: '#e2e8f0', fontSize: '14px', lineHeight: '1.6', textAlign: 'left' }}>
-                  <h4 style={{ margin: '0 0 8px 0', color: '#60a5fa', display: 'flex', alignItems: 'center', gap: '6px' }}>🎓 Study Sensei Explanation</h4>
-                  <div>{renderMarkdown(agentExplanation)}</div>
+                          askAgent(prompt);
+                        }}
+                      >
+                        🎓 Ask Sensei (AI)
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
-          )}
+
+            {(agentLoading || agentExplanation) && (
+              <div style={{ flex: '1 1 300px', maxWidth: '380px', display: 'flex', flexDirection: 'column', gap: '16px', marginTop: '24px' }}>
+                {agentLoading && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px', color: 'var(--text-secondary)', background: '#ffffff', border: '1px solid rgba(139, 92, 246, 0.1)', borderRadius: '12px', boxShadow: '0 4px 15px rgba(0,0,0,0.02)' }}>
+                    <div className="spinner" style={{ width: '20px', height: '20px', border: '2px solid rgba(15,23,42,0.1)', borderTop: '2px solid var(--color-accent)', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
+                    <span>Consulting the JLPT Specialist Agents...</span>
+                  </div>
+                )}
+
+                {agentExplanation && (
+                  <div className="agent-explanation-box animate-fade-in" style={{ background: '#ffffff', border: '1px solid rgba(139, 92, 246, 0.2)', borderRadius: '16px', padding: '20px', color: 'var(--text-primary)', fontSize: '14px', lineHeight: '1.6', textAlign: 'left', boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.05)' }}>
+                    <h4 style={{ margin: '0 0 12px 0', color: 'var(--color-accent)', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '15px', fontWeight: 600 }}>🎓 Study Sensei Explanation</h4>
+                    <div>{renderMarkdown(agentExplanation)}</div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </section>
+      )}
       )}
 
       {screen === 'TRANSITION' && (
@@ -944,108 +953,117 @@ Please break down the vocabulary, kanji, grammar rules, and particle usage to he
 
       {screen === 'SRS_REVIEW' && reviewQueue[currentReviewIdx] && (
         <section id="srs-review-screen" className="animate-fade-in">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-            <span style={{ fontSize: '13px', background: 'rgba(168,85,247,0.1)', color: '#c084fc', padding: '4px 8px', borderRadius: '6px', fontWeight: 600 }}>
-              {reviewQueue[currentReviewIdx].domain.toUpperCase()} Review
-            </span>
-            <span style={{ fontSize: '14px', fontFamily: 'monospace', color: '#fca5a5', fontWeight: 600 }}>
-              ⏱️ {Math.floor(sessionTimeLeft / 60)}:{(sessionTimeLeft % 60).toString().padStart(2, '0')}
-            </span>
-          </div>
-
-          <div className="progress-container" style={{ marginBottom: '32px' }}>
-            <div className="progress-track" style={{ height: '6px' }}>
-              <div 
-                className="progress-fill" 
-                style={{ width: `${((currentReviewIdx + 1) / reviewQueue.length) * 100}%` }}
-              ></div>
-            </div>
-          </div>
-
-          <h2 style={{ fontSize: '24px', lineHeight: '1.4', marginBottom: '30px' }}>
-            {reviewQueue[currentReviewIdx].content.question}
-          </h2>
-
-          <div className="choice-list">
-            {[...reviewQueue[currentReviewIdx].content.choices, "Don't know / 分からない"].map((choice, idx) => {
-              let btnClass = '';
-              if (srsSelectedIdx !== null) {
-                if (idx === reviewQueue[currentReviewIdx].content.correct_index) {
-                  btnClass = 'correct';
-                } else if (idx === srsSelectedIdx) {
-                  btnClass = idx === 4 ? 'neutral' : 'incorrect';
-                } else {
-                  btnClass = 'disabled';
-                }
-              }
-              return (
-                <button
-                  key={idx}
-                  className={`choice-btn ${btnClass}`}
-                  onClick={() => submitSRSAnswer(idx)}
-                  disabled={srsSelectedIdx !== null}
-                >
-                  {choice}
-                </button>
-              );
-            })}
-          </div>
-
-          {srsFeedback && (
-            <div className="animate-fade-in" style={{ marginTop: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div className={`feedback-box ${
-                srsFeedback.correct ? 'feedback-success' : 
-                srsSelectedIdx === 4 ? 'feedback-neutral' : 'feedback-error'
-              }`}>
-                {srsFeedback.correct ? '✓ Correct! Repetitions increased.' : 
-                 srsSelectedIdx === 4 ? '❔ Marked as unknown. Item scheduled for review.' : '✗ Incorrect. Item scheduled for sooner review.'}
+          <div style={{ display: 'flex', gap: '30px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
+            <div style={{ flex: '1 1 450px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                <span style={{ fontSize: '13px', background: 'rgba(139,92,246,0.1)', color: 'var(--color-accent)', padding: '4px 8px', borderRadius: '6px', fontWeight: 600 }}>
+                  {reviewQueue[currentReviewIdx].domain.toUpperCase()} Review
+                </span>
+                <span style={{ fontSize: '14px', fontFamily: 'monospace', color: 'var(--color-error)', fontWeight: 600 }}>
+                  ⏱️ {Math.floor(sessionTimeLeft / 60)}:{(sessionTimeLeft % 60).toString().padStart(2, '0')}
+                </span>
               </div>
-              <div style={{ display: 'flex', gap: '12px' }}>
-                <button className="btn btn-primary" style={{ margin: 0 }} onClick={nextSRSItem}>
-                  Next Item
-                </button>
-                <button className="btn" style={{ background: 'rgba(255,255,255,0.06)', width: 'auto', margin: 0 }} onClick={finishSRSSession}>
-                  Stop Session
-                </button>
-                {!agentExplanation && !agentLoading && (
-                  <button 
-                    className="btn" 
-                    style={{ background: 'linear-gradient(135deg, #2563eb, #1d4ed8)', color: '#ffffff', border: 'none', padding: '12px 20px', borderRadius: '8px', fontWeight: '600', cursor: 'pointer', margin: 0 }}
-                    onClick={() => {
-                      const item = reviewQueue[currentReviewIdx];
-                      const qText = item.content.question;
-                      const choices = item.content.choices.join(', ');
-                      const corrIdx = item.content.correct_index;
-                      const userSel = srsSelectedIdx;
-                      const prompt = `Explain the following Japanese ${item.domain} question: "${qText}".
+
+              <div className="progress-container" style={{ marginBottom: '32px' }}>
+                <div className="progress-track" style={{ height: '6px' }}>
+                  <div 
+                    className="progress-fill" 
+                    style={{ width: `${((currentReviewIdx + 1) / reviewQueue.length) * 100}%` }}
+                  ></div>
+                </div>
+              </div>
+
+              <h2 style={{ fontSize: '24px', lineHeight: '1.4', marginBottom: '30px' }}>
+                {reviewQueue[currentReviewIdx].content.question}
+              </h2>
+
+              <div className="choice-list">
+                {[...reviewQueue[currentReviewIdx].content.choices, "Don't know / 分からない"].map((choice, idx) => {
+                  let btnClass = '';
+                  if (srsSelectedIdx !== null) {
+                    if (idx === reviewQueue[currentReviewIdx].content.correct_index) {
+                      btnClass = 'correct';
+                    } else if (idx === srsSelectedIdx) {
+                      btnClass = idx === 4 ? 'neutral' : 'incorrect';
+                    } else {
+                      btnClass = 'disabled';
+                    }
+                  }
+                  return (
+                    <button
+                      key={idx}
+                      className={`choice-btn ${btnClass}`}
+                      onClick={() => submitSRSAnswer(idx)}
+                      disabled={srsSelectedIdx !== null}
+                    >
+                      {choice}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {srsFeedback && (
+                <div className="animate-fade-in" style={{ marginTop: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                  <div className={`feedback-box ${
+                    srsFeedback.correct ? 'feedback-success' : 
+                    srsSelectedIdx === 4 ? 'feedback-neutral' : 'feedback-error'
+                  }`}>
+                    {srsFeedback.correct ? '✓ Correct! Repetitions increased.' : 
+                     srsSelectedIdx === 4 ? '❔ Marked as unknown. Item scheduled for review.' : '✗ Incorrect. Item scheduled for sooner review.'}
+                  </div>
+                  <div style={{ display: 'flex', gap: '12px' }}>
+                    <button className="btn btn-primary" style={{ margin: 0 }} onClick={nextSRSItem}>
+                      Next Item
+                    </button>
+                    <button className="btn" style={{ background: 'rgba(15,23,42,0.05)', width: 'auto', margin: 0 }} onClick={finishSRSSession}>
+                      Stop Session
+                    </button>
+                    {!agentExplanation && !agentLoading && (
+                      <button 
+                        className="btn" 
+                        style={{ background: 'var(--gradient-accent)', color: '#ffffff', border: 'none', padding: '12px 20px', borderRadius: '8px', fontWeight: '600', cursor: 'pointer', margin: 0 }}
+                        onClick={() => {
+                          const item = reviewQueue[currentReviewIdx];
+                          const qText = item.content.question;
+                          const choices = item.content.choices.join(', ');
+                          const corrIdx = item.content.correct_index;
+                          const userSel = srsSelectedIdx;
+                          const prompt = `Explain the following Japanese ${item.domain} question: "${qText}".
 The choices are: [${choices}].
 The correct choice is index ${corrIdx} (which is "${item.content.choices[corrIdx]}").
 The user chose index ${userSel} (which is "${userSel === 4 ? "Don't know / 分からない" : item.content.choices[userSel]}").
 Please break down the vocabulary, kanji, grammar rules, and particle usage to help the student understand. Also provide a simple mnemonic rule to remember this. Keep the tone encouraging.`;
-                      askAgent(prompt);
-                    }}
-                  >
-                    🎓 Ask Sensei (AI)
-                  </button>
-                )}
-              </div>
-
-              {agentLoading && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', color: '#93c5fd' }}>
-                  <div className="spinner" style={{ width: '20px', height: '20px', border: '2px solid rgba(255,255,255,0.1)', borderTop: '2px solid #3b82f6', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
-                  <span>Consulting the JLPT Specialist Agents...</span>
-                </div>
-              )}
-
-              {agentExplanation && (
-                <div className="agent-explanation-box animate-fade-in" style={{ background: 'rgba(30, 41, 59, 0.5)', border: '1px solid rgba(147, 197, 253, 0.15)', borderRadius: '12px', padding: '16px', color: '#e2e8f0', fontSize: '14px', lineHeight: '1.6', textAlign: 'left' }}>
-                  <h4 style={{ margin: '0 0 8px 0', color: '#60a5fa', display: 'flex', alignItems: 'center', gap: '6px' }}>🎓 Study Sensei Explanation</h4>
-                  <div>{renderMarkdown(agentExplanation)}</div>
+                          askAgent(prompt);
+                        }}
+                      >
+                        🎓 Ask Sensei (AI)
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
-          )}
+
+            {(agentLoading || agentExplanation) && (
+              <div style={{ flex: '1 1 300px', maxWidth: '380px', display: 'flex', flexDirection: 'column', gap: '16px', marginTop: '24px' }}>
+                {agentLoading && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px', color: 'var(--text-secondary)', background: '#ffffff', border: '1px solid rgba(139, 92, 246, 0.1)', borderRadius: '12px', boxShadow: '0 4px 15px rgba(0,0,0,0.02)' }}>
+                    <div className="spinner" style={{ width: '20px', height: '20px', border: '2px solid rgba(15,23,42,0.1)', borderTop: '2px solid var(--color-accent)', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
+                    <span>Consulting the JLPT Specialist Agents...</span>
+                  </div>
+                )}
+
+                {agentExplanation && (
+                  <div className="agent-explanation-box animate-fade-in" style={{ background: '#ffffff', border: '1px solid rgba(139, 92, 246, 0.2)', borderRadius: '16px', padding: '20px', color: 'var(--text-primary)', fontSize: '14px', lineHeight: '1.6', textAlign: 'left', boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.05)' }}>
+                    <h4 style={{ margin: '0 0 12px 0', color: 'var(--color-accent)', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '15px', fontWeight: 600 }}>🎓 Study Sensei Explanation</h4>
+                    <div>{renderMarkdown(agentExplanation)}</div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </section>
+      )}
       )}
 
       {screen === 'MOCK_EXAM' && mockQueue[currentMockIdx] && (
