@@ -43,6 +43,7 @@ func main() {
 	}
 
 	placementHandler := &handlers.PlacementHandler{DB: database}
+	srsHandler := &handlers.SRSHandler{DB: database}
 
 	mux := http.NewServeMux()
 
@@ -51,12 +52,28 @@ func main() {
 	mux.HandleFunc("/placement/vocab/answer", placementHandler.Answer)
 	mux.HandleFunc("/placement/kanji/answer", placementHandler.Answer)
 	mux.HandleFunc("/placement/grammar/answer", placementHandler.Answer)
-	mux.HandleFunc("/placement/result", placementHandler.Result) // Route pattern handler handles paths with wildcard subparts or path analysis
 	
 	// Fallback to extract wildcard for result (e.g. /placement/{session_id}/result)
 	mux.HandleFunc("/placement/", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet && len(r.URL.Path) > len("/placement/") {
 			placementHandler.Result(w, r)
+			return
+		}
+		http.NotFound(w, r)
+	})
+
+	// SRS and Dashboard endpoints
+	mux.HandleFunc("/srs/seed", srsHandler.Seed)
+	mux.HandleFunc("/review/due", srsHandler.Due)
+	mux.HandleFunc("/review/submit", srsHandler.Submit)
+	mux.HandleFunc("/streak", srsHandler.Streak)
+	mux.HandleFunc("/session/start", srsHandler.StartSession)
+	mux.HandleFunc("/session/log", srsHandler.LogSession)
+
+	// Progress endpoints
+	mux.HandleFunc("/progress/", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet && len(r.URL.Path) > len("/progress/") {
+			srsHandler.Progress(w, r)
 			return
 		}
 		http.NotFound(w, r)
