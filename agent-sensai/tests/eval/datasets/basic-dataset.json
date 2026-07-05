@@ -1,18 +1,38 @@
-{
-  "eval_cases": [
-    {
-      "eval_case_id": "greeting",
-      "prompt": {
-        "role": "user",
-        "parts": [{"text": "Hello, what can you help me with?"}]
+[
+  {
+    "name": "explain_vocab",
+    "data": [
+      {
+        "query": "Explain the meaning and usage of the word 「食べる」 (taberu).",
+        "reference": ""
       }
-    },
-    {
-      "eval_case_id": "weather_query",
-      "prompt": {
-        "role": "user",
-        "parts": [{"text": "What's the weather like in San Francisco?"}]
+    ]
+  },
+  {
+    "name": "explain_kanji",
+    "data": [
+      {
+        "query": "Explain the readings and meaning of the kanji character 「水」 (mizu).",
+        "reference": ""
       }
-    }
-  ]
-}
+    ]
+  },
+  {
+    "name": "explain_grammar",
+    "data": [
+      {
+        "query": "Can you explain when to use the particle 「を」 vs 「が」?",
+        "reference": ""
+      }
+    ]
+  },
+  {
+    "name": "explain_kana",
+    "data": [
+      {
+        "query": "What is the difference between Hiragana and Katakana writing systems?",
+        "reference": ""
+      }
+    ]
+  }
+]
