@@ -1,4 +1,4 @@
-module jlpt-sensai
+module jlpt-adapt
 
 go 1.26.4
 

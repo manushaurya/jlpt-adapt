@@ -1,7 +1,7 @@
 package mcp
 
 import (
-	"jlpt-sensai/internal/db"
+	"jlpt-adapt/internal/db"
 	"testing"
 )
 

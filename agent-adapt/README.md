@@ -1,4 +1,4 @@
-# agent-sensai
+# agent-adapt
 
 Simple ReAct agent
 Agent generated with `agents-cli` version `0.5.0`
@@ -6,7 +6,7 @@ Agent generated with `agents-cli` version `0.5.0`
 ## Project Structure
 
 ```
-agent-sensai/
+agent-adapt/
 ├── app/         # Core agent code
 │   ├── agent.py               # Main agent logic
 │   └── app_utils/             # App utilities and helpers

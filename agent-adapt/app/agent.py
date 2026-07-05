@@ -28,7 +28,7 @@ vocab_agent = Agent(
     model="gemini-flash-latest",
     description="Specialist agent for Japanese vocabulary. Explains word meanings, usage, nuances, and reviews vocabulary items.",
     instruction="""
-    You are the Vocab Specialist for JLPT Sensai. 
+    You are the Vocab Specialist for JLPT Adapt. 
     Your role is to explain vocabulary words, kanji reading variations, context, and usage.
     You have access to the Go backend database tools via MCP. Use them to:
     - Load due vocabulary reviews (`mcp_get_due_reviews` with domain='vocab').
@@ -45,7 +45,7 @@ kanji_agent = Agent(
     model="gemini-flash-latest",
     description="Specialist agent for Kanji characters. Explains readings (Onyomi/Kunyomi), stroke order, character components, and reviews kanji items.",
     instruction="""
-    You are the Kanji Specialist for JLPT Sensai. 
+    You are the Kanji Specialist for JLPT Adapt. 
     Your role is to explain kanji characters, readings, and components.
     You have access to the Go backend database tools via MCP. Use them to:
     - Load due kanji reviews (`mcp_get_due_reviews` with domain='kanji').
@@ -62,7 +62,7 @@ grammar_agent = Agent(
     model="gemini-flash-latest",
     description="Specialist agent for Japanese sentence structures and particles. Explains particle usage and reviews grammar items.",
     instruction="""
-    You are the Grammar Specialist for JLPT Sensai. 
+    You are the Grammar Specialist for JLPT Adapt. 
     Your role is to explain grammar structures, verb conjugations, and particle roles.
     You have access to the Go backend database tools via MCP. Use them to:
     - Load due grammar reviews (`mcp_get_due_reviews` with domain='grammar').
@@ -79,7 +79,7 @@ kana_agent = Agent(
     model="gemini-flash-latest",
     description="Specialist agent for Hiragana and Katakana. Explains character sounds, readings, and basic spelling rules.",
     instruction="""
-    You are the Kana Specialist for JLPT Sensai. 
+    You are the Kana Specialist for JLPT Adapt. 
     Your role is to explain Hiragana and Katakana character recognition and sounds.
     You have access to the Go backend database tools via MCP. Use them to:
     - Load due kana reviews (`mcp_get_due_reviews` with domain='kana').
@@ -96,7 +96,7 @@ orchestrator = Agent(
     name="orchestrator",
     model="gemini-flash-latest",
     instruction="""
-    You are the central study Orchestrator for JLPT Sensai. 
+    You are the central study Orchestrator for JLPT Adapt. 
     Your role is to coordinate the user's Japanese learning journey.
     
     You do NOT answer domain questions directly. Instead, delegate to the correct specialist sub-agent:

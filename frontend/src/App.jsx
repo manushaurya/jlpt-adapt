@@ -593,7 +593,7 @@ export default function App() {
 
       {screen === 'LANDING' && (
         <section id="landing-screen">
-          <h1 id="landing-title">JLPT Placement & SRS Sensai</h1>
+          <h1 id="landing-title">JLPT Placement & SRS Adapt</h1>
           <p className="subtitle">Adaptive statistical placement tests + SuperMemo practice engine</p>
 
           {error && <div className="feedback-box feedback-error" role="alert">{error}</div>}

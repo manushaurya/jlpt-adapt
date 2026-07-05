@@ -2,7 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
-	"jlpt-sensai/internal/db"
+	"jlpt-adapt/internal/db"
 	"net/http"
 	"net/http/httptest"
 	"testing"

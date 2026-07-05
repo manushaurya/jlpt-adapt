@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"jlpt-sensai/internal/db"
-	"jlpt-sensai/internal/engine"
+	"jlpt-adapt/internal/db"
+	"jlpt-adapt/internal/engine"
 	"math"
 	"os"
 	"strings"
@@ -73,7 +73,7 @@ func (s *Server) handleRequest(req *JSONRPCRequest) {
 			"protocolVersion": "2024-11-05",
 			"capabilities":    map[string]interface{}{},
 			"serverInfo": map[string]string{
-				"name":    "jlpt-sensai-mcp",
+				"name":    "jlpt-adapt-mcp",
 				"version": "1.0.0",
 			},
 		})

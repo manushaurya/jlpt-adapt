@@ -55,8 +55,8 @@ app: FastAPI = get_fast_api_app(
     session_service_uri=session_service_uri,
     otel_to_cloud=otel_to_cloud,
 )
-app.title = "agent-sensai"
-app.description = "API for interacting with the Agent agent-sensai"
+app.title = "agent-adapt"
+app.description = "API for interacting with the Agent agent-adapt"
 
 from fastapi.middleware.cors import CORSMiddleware
 app.add_middleware(

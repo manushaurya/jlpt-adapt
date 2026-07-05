@@ -3,8 +3,8 @@ package handlers
 import (
 	"encoding/json"
 	"fmt"
-	"jlpt-sensai/internal/db"
-	"jlpt-sensai/internal/engine"
+	"jlpt-adapt/internal/db"
+	"jlpt-adapt/internal/engine"
 	"math"
 	"net/http"
 	"strings"

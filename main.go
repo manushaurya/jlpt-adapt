@@ -5,10 +5,10 @@ import (
 	"net/http"
 	"os"
 
-	"jlpt-sensai/internal/db"
-	"jlpt-sensai/internal/handlers"
-	"jlpt-sensai/internal/mcp"
-	"jlpt-sensai/internal/middleware"
+	"jlpt-adapt/internal/db"
+	"jlpt-adapt/internal/handlers"
+	"jlpt-adapt/internal/mcp"
+	"jlpt-adapt/internal/middleware"
 )
 
 // corsHandler adds CORS headers to the response
@@ -54,7 +54,7 @@ func loggerMiddleware(next http.Handler) http.Handler {
 func main() {
 	dbPath := os.Getenv("DB_PATH")
 	if dbPath == "" {
-		dbPath = "jlpt_sensai.db"
+		dbPath = "jlpt_adapt.db"
 	}
 
 	database, err := db.Open(dbPath)
@@ -132,7 +132,7 @@ func main() {
 		port = "8080"
 	}
 
-	log.Printf("Starting JLPT Sensai backend on port %s...", port)
+	log.Printf("Starting JLPT Adapt backend on port %s...", port)
 	log.Printf("Auth Token Configuration: %s", func() string {
 		if os.Getenv("API_TOKEN") != "" {
 			return "Bearer Token Enabled"
