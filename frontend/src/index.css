@@ -99,13 +99,13 @@ body {
 
 #root {
   width: 100%;
-  max-width: 1050px;
-  height: 100vh;
-  max-height: 100vh;
+  max-width: 945px;
+  height: 90vh;
+  max-height: 90vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 18px;
   box-sizing: border-box;
 }
 
@@ -113,13 +113,13 @@ body {
 .app-card {
   width: 100%;
   height: 100%;
-  max-height: calc(100vh - 40px);
+  max-height: calc(90vh - 36px);
   background: var(--bg-card);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border);
-  border-radius: 24px;
-  padding: 40px;
+  border-radius: 22px;
+  padding: 36px;
   box-shadow: var(--shadow-lg);
   transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
   text-align: left;
@@ -560,29 +560,29 @@ body[data-theme="light"] .agent-explanation-box {
 
 .split-container {
   display: flex;
-  gap: 30px;
+  gap: 27px;
   height: 100%;
   overflow: hidden;
   flex-wrap: nowrap;
 }
 
 .quiz-left-panel {
-  flex: 1 1 450px;
+  flex: 1 1 405px;
   height: 100%;
   overflow-y: auto;
-  padding-right: 12px;
+  padding-right: 11px;
   box-sizing: border-box;
 }
 
 .quiz-right-panel {
-  width: 380px;
+  width: 342px;
   flex-shrink: 0;
   height: 100%;
   overflow-y: auto;
-  padding-right: 12px;
+  padding-right: 11px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   box-sizing: border-box;
 }
 
