@@ -586,7 +586,11 @@ body[data-theme="light"] .agent-explanation-box {
   box-sizing: border-box;
 }
 
-#landing-screen {
+#landing-screen,
+#results-screen,
+#dashboard-screen,
+#mock-results-screen,
+#listening-screen {
   overflow-y: auto;
   padding-right: 8px;
 }
@@ -594,18 +598,30 @@ body[data-theme="light"] .agent-explanation-box {
 /* Beautiful custom scrollbars for bounded panels */
 .quiz-left-panel::-webkit-scrollbar,
 .quiz-right-panel::-webkit-scrollbar,
-#landing-screen::-webkit-scrollbar {
+#landing-screen::-webkit-scrollbar,
+#results-screen::-webkit-scrollbar,
+#dashboard-screen::-webkit-scrollbar,
+#mock-results-screen::-webkit-scrollbar,
+#listening-screen::-webkit-scrollbar {
   width: 6px;
 }
 .quiz-left-panel::-webkit-scrollbar-thumb,
 .quiz-right-panel::-webkit-scrollbar-thumb,
-#landing-screen::-webkit-scrollbar-thumb {
+#landing-screen::-webkit-scrollbar-thumb,
+#results-screen::-webkit-scrollbar-thumb,
+#dashboard-screen::-webkit-scrollbar-thumb,
+#mock-results-screen::-webkit-scrollbar-thumb,
+#listening-screen::-webkit-scrollbar-thumb {
   background: var(--border);
   border-radius: 3px;
 }
 .quiz-left-panel::-webkit-scrollbar-thumb:hover,
 .quiz-right-panel::-webkit-scrollbar-thumb:hover,
-#landing-screen::-webkit-scrollbar-thumb:hover {
+#landing-screen::-webkit-scrollbar-thumb:hover,
+#results-screen::-webkit-scrollbar-thumb:hover,
+#dashboard-screen::-webkit-scrollbar-thumb:hover,
+#mock-results-screen::-webkit-scrollbar-thumb:hover,
+#listening-screen::-webkit-scrollbar-thumb:hover {
   background: var(--color-accent);
 }
 
