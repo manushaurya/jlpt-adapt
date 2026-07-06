@@ -704,13 +704,33 @@ export default function App() {
               </select>
             </div>
 
-            <div style={{ display: 'flex', gap: '12px' }}>
-              <button id="start-btn" className="btn btn-primary" onClick={startTest} disabled={loading}>
-                Begin Placement Test
-              </button>
-              {sessionId && (
-                <button id="dashboard-btn" className="btn" style={{ background: 'rgba(255,255,255,0.06)' }} onClick={() => setScreen('DASHBOARD')}>
-                  Dashboard
+            <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+              {sessionId ? (
+                <>
+                  <button 
+                    id="dashboard-btn" 
+                    className="btn btn-primary" 
+                    onClick={() => setScreen('DASHBOARD')}
+                  >
+                    Resume Study Dashboard (Use Past Data)
+                  </button>
+                  <button 
+                    id="start-btn" 
+                    className="btn" 
+                    style={{ background: 'rgba(239, 68, 68, 0.08)', color: '#ef4444', border: '1px solid rgba(239, 68, 68, 0.2)' }}
+                    onClick={() => {
+                      if (window.confirm("Are you sure you want to discard your previous placement data and retake the test?")) {
+                        startTest();
+                      }
+                    }}
+                    disabled={loading}
+                  >
+                    Retake Placement Test
+                  </button>
+                </>
+              ) : (
+                <button id="start-btn" className="btn btn-primary" onClick={startTest} disabled={loading}>
+                  Begin Placement Test
                 </button>
               )}
             </div>
