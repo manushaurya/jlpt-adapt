@@ -992,30 +992,38 @@ Please break down the vocabulary, kanji, grammar rules, and particle usage to he
                     return <span><strong>{val.toFixed(1)}</strong> weeks</span>;
                   };
 
+                  const allLevels = [
+                    { name: 'N5', val: data.weeks_to_n5 },
+                    { name: 'N4', val: data.weeks_to_n4 },
+                    { name: 'N3', val: data.weeks_to_n3 },
+                    { name: 'N2', val: data.weeks_to_n2 },
+                    { name: 'N1', val: data.weeks_to_n1 }
+                  ];
+
+                  // Find first level that has not been achieved
+                  const activeTargetIdx = allLevels.findIndex(l => l.val !== -1.0);
+                  
+                  // Filter out achieved levels, keep the active target, and show future levels only if they have real projections
+                  const visibleLevels = allLevels.filter((l, idx) => {
+                    if (l.val === -1.0) return false;
+                    if (idx === activeTargetIdx) return true;
+                    return l.val > 0;
+                  });
+
                   return (
                     <div key={domain} style={{ fontSize: '13px', background: 'rgba(255,255,255,0.02)', padding: '12px', borderRadius: '8px', border: '1px solid var(--border)' }}>
                       <strong style={{ textTransform: 'capitalize', fontSize: '14px', display: 'block', marginBottom: '8px', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '4px' }}>{domain}</strong>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <span style={{ color: 'var(--text-secondary)' }}>Pace to N5:</span>
-                          {formatProjection(data.weeks_to_n5)}
-                        </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <span style={{ color: 'var(--text-secondary)' }}>Pace to N4:</span>
-                          {formatProjection(data.weeks_to_n4)}
-                        </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <span style={{ color: 'var(--text-secondary)' }}>Pace to N3:</span>
-                          {formatProjection(data.weeks_to_n3)}
-                        </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <span style={{ color: 'var(--text-secondary)' }}>Pace to N2:</span>
-                          {formatProjection(data.weeks_to_n2)}
-                        </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <span style={{ color: 'var(--text-secondary)' }}>Pace to N1:</span>
-                          {formatProjection(data.weeks_to_n1)}
-                        </div>
+                        {visibleLevels.length > 0 ? visibleLevels.map(l => (
+                          <div key={l.name} style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span style={{ color: 'var(--text-secondary)' }}>Pace to {l.name}:</span>
+                            {formatProjection(l.val)}
+                          </div>
+                        )) : (
+                          <div style={{ color: 'var(--color-success)', fontWeight: '600', textAlign: 'center', padding: '4px 0' }}>
+                            All Levels Achieved! 🏆
+                          </div>
+                        )}
                       </div>
                       <div style={{ color: 'var(--text-muted)', fontSize: '11px', marginTop: '8px', paddingTop: '4px', borderTop: '1px dotted rgba(255,255,255,0.05)' }}>
                         Velocity: {data.weekly_mastery_velocity.toFixed(1)} items/wk
