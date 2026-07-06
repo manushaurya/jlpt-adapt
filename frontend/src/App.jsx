@@ -806,7 +806,7 @@ export default function App() {
                     if (idx === currentItem.content.correct_index) {
                       btnClass = 'correct';
                     } else if (idx === selectedIdx) {
-                      btnClass = idx === 4 ? 'neutral' : 'incorrect';
+                      btnClass = idx === currentItem.content.choices.length ? 'neutral' : 'incorrect';
                     } else {
                       btnClass = 'disabled';
                     }
@@ -1223,7 +1223,7 @@ Please break down the vocabulary, kanji, grammar rules, and particle usage to he
                     if (idx === reviewQueue[currentReviewIdx].content.correct_index) {
                       btnClass = 'correct';
                     } else if (idx === srsSelectedIdx) {
-                      btnClass = idx === 4 ? 'neutral' : 'incorrect';
+                      btnClass = idx === reviewQueue[currentReviewIdx].content.choices.length ? 'neutral' : 'incorrect';
                     } else {
                       btnClass = 'disabled';
                     }
@@ -1335,7 +1335,7 @@ Please break down the vocabulary, kanji, grammar rules, and particle usage to he
                 if (idx === mockQueue[currentMockIdx].content.correct_index) {
                   btnClass = 'correct';
                 } else if (idx === mockSelectedIdx) {
-                  btnClass = idx === 4 ? 'neutral' : 'incorrect';
+                  btnClass = idx === mockQueue[currentMockIdx].content.choices.length ? 'neutral' : 'incorrect';
                 } else {
                   btnClass = 'disabled';
                 }
