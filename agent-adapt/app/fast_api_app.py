@@ -84,24 +84,53 @@ class QuotaFallbackMiddleware(BaseHTTPMiddleware):
                 except Exception:
                     prompt_text = ""
 
-                domain_match = re.search(r"Japanese (\w+) question", prompt_text)
-                domain = domain_match.group(1) if domain_match else "item"
-                
-                question_match = re.search(r"question:\s*\"(.*?)\"", prompt_text)
-                question = question_match.group(1) if question_match else "Question"
-                
-                choices_match = re.search(r"choices are:\s*\[(.*?)\]", prompt_text)
-                choices = [c.strip() for c in choices_match.group(1).split(",")] if choices_match else []
-                
-                correct_match = re.search(r"correct choice is index (\d+)", prompt_text)
-                correct_idx = int(correct_match.group(1)) if correct_match else 0
-                correct_val = choices[correct_idx] if choices and correct_idx < len(choices) else ""
-                
-                user_match = re.search(r"user chose index (\d+)", prompt_text)
-                user_idx = int(user_match.group(1)) if user_match else 0
-                user_val = "Don't know / 分からない" if user_idx == 4 else (choices[user_idx] if choices and user_idx < len(choices) else "")
+                if "listening to an audio clip" in prompt_text or "transcript 「" in prompt_text:
+                    transcript_match = re.search(r"transcript 「(.*?)」", prompt_text)
+                    transcript = transcript_match.group(1) if transcript_match else "Japanese sentence"
+                    
+                    meaning = ""
+                    try:
+                        import sqlite3
+                        # Connect to local SQLite database to fetch the word definition
+                        conn = sqlite3.connect("jlpt_adapt.db")
+                        cursor = conn.cursor()
+                        like_pattern = f"%「{transcript}」%"
+                        cursor.execute("SELECT content FROM items WHERE domain = 'vocab' AND content LIKE ? LIMIT 1", (like_pattern,))
+                        row = cursor.fetchone()
+                        if row:
+                            item_content = json.loads(row[0])
+                            meaning = item_content["choices"][item_content["correct_index"]]
+                        conn.close()
+                    except Exception as e:
+                        print("Fallback DB Error:", e)
 
-                mock_explanation = f"""### 🎓 Study Sensei (Local Fallback)
+                    mock_explanation = f"""### 🎓 Study Sensei (Listening Fallback)
+
+Due to temporary API rate limits, I am running in local helper mode. Here is the linguistic breakdown of your audio clip:
+
+*   **Audio Sentence:** 「{transcript}」
+*   **English Meaning:** **{meaning if meaning else "Spoken Japanese phrase"}**
+
+**Linguistic Analysis:**
+1.  **Vocabulary**: The target vocabulary word in this sentence is **`{transcript}`**.
+2.  **Grammar Structure**: This sentence is a standard conversational Japanese expression. 
+3.  **Study Tip**: Practice reciting this audio clip aloud. Listen to the pitch accent of **`{transcript}`** to match the native speaker's intonation!
+
+*Encouraging Tip: Repetition builds muscle memory. Keep practicing your listening daily!*"""
+                else:
+                    domain_match = re.search(r"Japanese (\w+) question", prompt_text)
+                    domain = domain_match.group(1) if domain_match else "item"
+                    
+                    question_match = re.search(r"question:\s*\"(.*?)\"", prompt_text)
+                    question = question_match.group(1) if question_match else "Question"
+                    
+                    correct_val_match = re.search(r"correct choice is index \d+ \((?:which is )?\"(.*?)\"\)", prompt_text)
+                    correct_val = correct_val_match.group(1) if correct_val_match else ""
+                    
+                    user_val_match = re.search(r"user chose index \d+ \((?:which is )?\"(.*?)\"\)", prompt_text)
+                    user_val = user_val_match.group(1) if user_val_match else ""
+
+                    mock_explanation = f"""### 🎓 Study Sensei (Local Fallback)
 
 Due to temporary API rate limits, the AI is running in offline helper mode. Here is the direct breakdown of this **{domain.upper()}** question:
 
