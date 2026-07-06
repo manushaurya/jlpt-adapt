@@ -99,9 +99,9 @@ body {
 
 #root {
   width: 100%;
-  max-width: 945px;
-  height: 90vh;
-  max-height: 90vh;
+  max-width: 1480px;
+  height: 96vh;
+  max-height: 96vh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -113,7 +113,7 @@ body {
 .app-card {
   width: 100%;
   height: 100%;
-  max-height: calc(90vh - 36px);
+  max-height: calc(96vh - 36px);
   background: var(--bg-card);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
