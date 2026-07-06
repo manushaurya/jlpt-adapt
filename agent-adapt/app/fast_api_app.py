@@ -88,33 +88,51 @@ class QuotaFallbackMiddleware(BaseHTTPMiddleware):
                     transcript_match = re.search(r"transcript 「(.*?)」", prompt_text)
                     transcript = transcript_match.group(1) if transcript_match else "Japanese sentence"
                     
-                    meaning = ""
+                    meaning_list = []
                     try:
                         import sqlite3
-                        # Connect to local SQLite database to fetch the word definition
+                        from janome.tokenizer import Tokenizer
+                        
+                        tokenizer = Tokenizer()
+                        tokens = [t.surface for t in tokenizer.tokenize(transcript)]
+                        
                         conn = sqlite3.connect("jlpt_adapt.db")
                         cursor = conn.cursor()
-                        like_pattern = f"%「{transcript}」%"
-                        cursor.execute("SELECT content FROM items WHERE domain = 'vocab' AND content LIKE ? LIMIT 1", (like_pattern,))
-                        row = cursor.fetchone()
-                        if row:
-                            item_content = json.loads(row[0])
-                            meaning = item_content["choices"][item_content["correct_index"]]
+                        
+                        seen_tokens = set()
+                        for tok in tokens:
+                            if len(tok) < 2 or tok in seen_tokens:
+                                continue
+                            seen_tokens.add(tok)
+                            
+                            like_pattern = f"%「{tok}」%"
+                            cursor.execute("SELECT content FROM items WHERE domain = 'vocab' AND content LIKE ? LIMIT 1", (like_pattern,))
+                            row = cursor.fetchone()
+                            if row:
+                                item_content = json.loads(row[0])
+                                correct_idx = item_content.get("correct_index", 0)
+                                choices = item_content.get("choices", [])
+                                if correct_idx < len(choices):
+                                    meaning_list.append(f"• **{tok}**: {choices[correct_idx]}")
                         conn.close()
                     except Exception as e:
-                        print("Fallback DB Error:", e)
+                        print("Fallback DB Tokenizer Error:", e)
+
+                    meanings_block = "\n".join(meaning_list) if meaning_list else "• No vocabulary mappings found for this sentence."
 
                     mock_explanation = f"""### 🎓 Study Sensei (Listening Fallback)
 
 Due to temporary API rate limits, I am running in local helper mode. Here is the linguistic breakdown of your audio clip:
 
 *   **Audio Sentence:** 「{transcript}」
-*   **English Meaning:** **{meaning if meaning else "Spoken Japanese phrase"}**
+
+**Constituent Vocabulary Meanings:**
+{meanings_block}
 
 **Linguistic Analysis:**
-1.  **Vocabulary**: The target vocabulary word in this sentence is **`{transcript}`**.
+1.  **Vocabulary Breakdown**: Review the meanings of the terms highlighted above.
 2.  **Grammar Structure**: This sentence is a standard conversational Japanese expression. 
-3.  **Study Tip**: Practice reciting this audio clip aloud. Listen to the pitch accent of **`{transcript}`** to match the native speaker's intonation!
+3.  **Study Tip**: Practice reciting this audio clip aloud. Listen to the pitch accent to match the native speaker's intonation!
 
 *Encouraging Tip: Repetition builds muscle memory. Keep practicing your listening daily!*"""
                 else:
