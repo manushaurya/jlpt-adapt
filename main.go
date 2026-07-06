@@ -78,8 +78,17 @@ func main() {
 	placementHandler := &handlers.PlacementHandler{DB: database}
 	srsHandler := &handlers.SRSHandler{DB: database}
 	projectionHandler := &handlers.ProjectionHandler{DB: database}
+	listeningHandler := &handlers.ListeningHandler{DB: database}
 
 	mux := http.NewServeMux()
+
+	// Serve static audio files from the data directory
+	mux.Handle("/data/audio/", http.StripPrefix("/data/audio/", http.FileServer(http.Dir("data/audio"))))
+
+	// Listening API endpoints
+	mux.HandleFunc("/listening/download", listeningHandler.Download)
+	mux.HandleFunc("/listening/next", listeningHandler.Next)
+	mux.HandleFunc("/listening/import", listeningHandler.Import)
 
 	// Placement API endpoints
 	mux.HandleFunc("/placement/start", placementHandler.Start)
