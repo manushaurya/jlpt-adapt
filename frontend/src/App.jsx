@@ -983,21 +983,46 @@ Please break down the vocabulary, kanji, grammar rules, and particle usage to he
               <p style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '16px' }}>
                 Estimated study time remaining based on active ability trajectories and mastery velocity.
               </p>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
-                {Object.entries(projections).map(([domain, data]) => (
-                  <div key={domain} style={{ fontSize: '13px' }}>
-                    <strong style={{ textTransform: 'capitalize' }}>{domain}</strong>
-                    <div style={{ color: 'var(--text-secondary)', marginTop: '4px' }}>
-                      Pace to N3: <strong>{data.weeks_to_n3 > 0 ? `${data.weeks_to_n3.toFixed(1)} weeks` : 'N3 Achieved!'}</strong>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+                {Object.entries(projections).map(([domain, data]) => {
+                  const formatProjection = (val) => {
+                    if (val === -1.0) return <span style={{ color: 'var(--color-success)', fontWeight: '600' }}>Achieved! 🎉</span>;
+                    if (val === -2.0) return <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>Gathering data... ⏳</span>;
+                    if (val === -3.0) return <span style={{ color: '#f59e0b', fontSize: '12px' }}>Flat/Negative pace 📈</span>;
+                    return <span><strong>{val.toFixed(1)}</strong> weeks</span>;
+                  };
+
+                  return (
+                    <div key={domain} style={{ fontSize: '13px', background: 'rgba(255,255,255,0.02)', padding: '12px', borderRadius: '8px', border: '1px solid var(--border)' }}>
+                      <strong style={{ textTransform: 'capitalize', fontSize: '14px', display: 'block', marginBottom: '8px', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '4px' }}>{domain}</strong>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                          <span style={{ color: 'var(--text-secondary)' }}>Pace to N5:</span>
+                          {formatProjection(data.weeks_to_n5)}
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                          <span style={{ color: 'var(--text-secondary)' }}>Pace to N4:</span>
+                          {formatProjection(data.weeks_to_n4)}
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                          <span style={{ color: 'var(--text-secondary)' }}>Pace to N3:</span>
+                          {formatProjection(data.weeks_to_n3)}
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                          <span style={{ color: 'var(--text-secondary)' }}>Pace to N2:</span>
+                          {formatProjection(data.weeks_to_n2)}
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                          <span style={{ color: 'var(--text-secondary)' }}>Pace to N1:</span>
+                          {formatProjection(data.weeks_to_n1)}
+                        </div>
+                      </div>
+                      <div style={{ color: 'var(--text-muted)', fontSize: '11px', marginTop: '8px', paddingTop: '4px', borderTop: '1px dotted rgba(255,255,255,0.05)' }}>
+                        Velocity: {data.weekly_mastery_velocity.toFixed(1)} items/wk
+                      </div>
                     </div>
-                    <div style={{ color: 'var(--text-secondary)' }}>
-                      Pace to N2: <strong>{data.weeks_to_n2 > 0 ? `${data.weeks_to_n2.toFixed(1)} weeks` : 'N2 Achieved!'}</strong>
-                    </div>
-                    <div style={{ color: 'var(--text-muted)', fontSize: '11px', marginTop: '2px' }}>
-                      Velocity: {data.weekly_mastery_velocity.toFixed(1)} items/wk
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}

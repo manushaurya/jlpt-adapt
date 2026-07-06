@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"jlpt-adapt/internal/db"
 	"jlpt-adapt/internal/engine"
-	"math"
 	"net/http"
 	"strings"
 )
@@ -17,8 +16,11 @@ type ProjectionHandler struct {
 type ProjectionResponse struct {
 	Domain                    string  `json:"domain"`
 	CurrentTheta              float64 `json:"current_theta"`
-	WeeksToN3                 float64 `json:"weeks_to_n3"` // 0.0 if already achieved or calculation not possible
+	WeeksToN5                 float64 `json:"weeks_to_n5"` // -1 = Achieved, -2 = Insufficient Data, -3 = Flat/Negative Slope
+	WeeksToN4                 float64 `json:"weeks_to_n4"`
+	WeeksToN3                 float64 `json:"weeks_to_n3"`
 	WeeksToN2                 float64 `json:"weeks_to_n2"`
+	WeeksToN1                 float64 `json:"weeks_to_n1"`
 	WeeksRemainingByVelocity  float64 `json:"weeks_remaining_by_velocity"`
 	TotalItems                int     `json:"total_items"`
 	MasteredCount             int     `json:"mastered_count"`
@@ -59,10 +61,31 @@ func (h *ProjectionHandler) GetProjection(w http.ResponseWriter, r *http.Request
 		currentTheta = -1.0
 	}
 
-	// 2. Perform Linear Regression fit if we have enough points
-	var weeksToN3 float64
-	var weeksToN2 float64
+	// Default sentinel values: -2.0 means insufficient data
+	weeksToN5 := -2.0
+	weeksToN4 := -2.0
+	weeksToN3 := -2.0
+	weeksToN2 := -2.0
+	weeksToN1 := -2.0
 
+	// Check if already achieved based on current theta
+	if currentTheta >= -1.5 {
+		weeksToN5 = -1.0
+	}
+	if currentTheta >= -0.5 {
+		weeksToN4 = -1.0
+	}
+	if currentTheta >= 0.5 {
+		weeksToN3 = -1.0
+	}
+	if currentTheta >= 1.5 {
+		weeksToN2 = -1.0
+	}
+	if currentTheta >= 2.5 {
+		weeksToN1 = -1.0
+	}
+
+	// 2. Perform Linear Regression fit if we have enough points
 	if len(dbPoints) >= 2 {
 		var engPoints []engine.HistoryPoint
 		for _, p := range dbPoints {
@@ -73,16 +96,35 @@ func (h *ProjectionHandler) GetProjection(w http.ResponseWriter, r *http.Request
 		if err == nil {
 			lastDay := engPoints[len(engPoints)-1].Days
 			
-			// N3 threshold = 0.0
-			daysToN3, errN3 := engine.PredictDaysToThreshold(slope, intercept, currentTheta, 0.0, lastDay)
-			if errN3 == nil {
-				weeksToN3 = daysToN3 / 7.0
-			}
-
-			// N2 threshold = 1.0
-			daysToN2, errN2 := engine.PredictDaysToThreshold(slope, intercept, currentTheta, 1.0, lastDay)
-			if errN2 == nil {
-				weeksToN2 = daysToN2 / 7.0
+			if slope <= 0 {
+				// If progress is flat or negative, flag non-achieved targets as -3.0
+				if weeksToN5 == -2.0 { weeksToN5 = -3.0 }
+				if weeksToN4 == -2.0 { weeksToN4 = -3.0 }
+				if weeksToN3 == -2.0 { weeksToN3 = -3.0 }
+				if weeksToN2 == -2.0 { weeksToN2 = -3.0 }
+				if weeksToN1 == -2.0 { weeksToN1 = -3.0 }
+			} else {
+				// We can predict remaining targets!
+				if weeksToN5 == -2.0 {
+					days, errN5 := engine.PredictDaysToThreshold(slope, intercept, currentTheta, -1.5, lastDay)
+					if errN5 == nil { weeksToN5 = days / 7.0 }
+				}
+				if weeksToN4 == -2.0 {
+					days, errN4 := engine.PredictDaysToThreshold(slope, intercept, currentTheta, -0.5, lastDay)
+					if errN4 == nil { weeksToN4 = days / 7.0 }
+				}
+				if weeksToN3 == -2.0 {
+					days, errN3 := engine.PredictDaysToThreshold(slope, intercept, currentTheta, 0.5, lastDay)
+					if errN3 == nil { weeksToN3 = days / 7.0 }
+				}
+				if weeksToN2 == -2.0 {
+					days, errN2 := engine.PredictDaysToThreshold(slope, intercept, currentTheta, 1.5, lastDay)
+					if errN2 == nil { weeksToN2 = days / 7.0 }
+				}
+				if weeksToN1 == -2.0 {
+					days, errN1 := engine.PredictDaysToThreshold(slope, intercept, currentTheta, 2.5, lastDay)
+					if errN1 == nil { weeksToN1 = days / 7.0 }
+				}
 			}
 		}
 	}
@@ -112,8 +154,11 @@ func (h *ProjectionHandler) GetProjection(w http.ResponseWriter, r *http.Request
 	resp := ProjectionResponse{
 		Domain:                    domain,
 		CurrentTheta:              currentTheta,
-		WeeksToN3:                 math.Max(0, weeksToN3),
-		WeeksToN2:                 math.Max(0, weeksToN2),
+		WeeksToN5:                 weeksToN5,
+		WeeksToN4:                 weeksToN4,
+		WeeksToN3:                 weeksToN3,
+		WeeksToN2:                 weeksToN2,
+		WeeksToN1:                 weeksToN1,
 		WeeksRemainingByVelocity:  weeksRemainingByVelocity,
 		TotalItems:                totalItems,
 		MasteredCount:             masteredCount,
