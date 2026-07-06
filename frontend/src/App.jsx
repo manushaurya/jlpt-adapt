@@ -103,6 +103,49 @@ export default function App() {
     }
   };
 
+  const askSenseiForListeningHelp = async (transcript) => {
+    setChatOpen(true);
+    const text = `I am practicing my Japanese listening skills. I am currently listening to an audio clip with the transcript 「${transcript}」. Sensei, could you please explain the grammatical particles, key vocabulary words, and natural pronunciation/intonation flow of this sentence in detail?`;
+    
+    const userMsg = { role: 'user', parts: [{ text }] };
+    setChatMessages(prev => [...prev, userMsg]);
+    setAgentLoading(true);
+
+    const sessionId = getAgentSessionId();
+    try {
+      await fetch(`${AGENT_BASE}/apps/app/users/default-user/sessions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId })
+      });
+
+      const runRes = await fetch(`${AGENT_BASE}/run`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          appName: 'app',
+          userId: 'default-user',
+          sessionId,
+          newMessage: userMsg
+        })
+      });
+
+      if (runRes.ok) {
+        const data = await runRes.json();
+        const modelTurn = [...data].reverse().find(turn => turn.content && turn.content.role === 'model');
+        if (modelTurn && modelTurn.content && modelTurn.content.parts) {
+          const replyText = modelTurn.content.parts.find(p => p.text)?.text;
+          setChatMessages(prev => [...prev, { role: 'model', parts: [{ text: replyText || 'No reply.' }] }]);
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      setChatMessages(prev => [...prev, { role: 'model', parts: [{ text: 'Sensei is offline. Make sure the agent API server is running on port 8081.' }] }]);
+    } finally {
+      setAgentLoading(false);
+    }
+  };
+
   // Progress Explorer state
   const [explorerDomain, setExplorerDomain] = useState('vocab');
   const [explorerStatus, setExplorerStatus] = useState('learning');
@@ -1427,14 +1470,26 @@ Please break down the vocabulary, kanji, grammar rules, and particle usage to he
                 </div>
 
                 {!listeningSubmitted ? (
-                  <button 
-                    className="btn btn-primary" 
-                    style={{ marginTop: '24px' }} 
-                    disabled={selectedListeningWords.length === 0}
-                    onClick={() => setListeningSubmitted(true)}
-                  >
-                    Submit Choices
-                  </button>
+                  <div style={{ display: 'flex', gap: '10px', marginTop: '24px' }}>
+                    <button 
+                      className="btn btn-primary" 
+                      style={{ flex: 1, margin: 0 }} 
+                      disabled={selectedListeningWords.length === 0}
+                      onClick={() => setListeningSubmitted(true)}
+                    >
+                      Submit Choices
+                    </button>
+                    <button
+                      className="btn"
+                      style={{ background: 'rgba(239, 68, 68, 0.08)', color: '#ef4444', border: '1px solid rgba(239, 68, 68, 0.2)', margin: 0, width: 'auto', padding: '0 16px' }}
+                      onClick={() => {
+                        setListeningSubmitted(true);
+                        askSenseiForListeningHelp(listeningItem.transcript);
+                      }}
+                    >
+                      ❓ Don't Know / Ask Sensei
+                    </button>
+                  </div>
                 ) : (
                   <button 
                     className="btn btn-primary" 
@@ -1475,10 +1530,18 @@ Please break down the vocabulary, kanji, grammar rules, and particle usage to he
 
                     <button 
                       className="btn" 
-                      style={{ background: 'var(--gradient-accent)', color: '#ffffff', border: 'none' }}
+                      style={{ background: 'var(--gradient-accent)', color: '#ffffff', border: 'none', margin: 0 }}
                       onClick={importListeningWords}
                     >
                       💡 Import Words to SRS Queue
+                    </button>
+
+                    <button
+                      className="btn"
+                      style={{ background: 'rgba(59, 130, 246, 0.12)', color: '#60a5fa', border: '1px solid rgba(59, 130, 246, 0.25)', margin: 0 }}
+                      onClick={() => askSenseiForListeningHelp(listeningItem.transcript)}
+                    >
+                      💬 Ask Sensei to Explain Grammar & Meanings
                     </button>
                   </div>
                 ) : (
