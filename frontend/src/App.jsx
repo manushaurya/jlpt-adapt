@@ -698,7 +698,7 @@ export default function App() {
 
           {error && <div className="feedback-box feedback-error" role="alert">{error}</div>}
 
-          <div style={{ display: 'grid', gap: '20px' }}>
+          <div style={{ display: 'grid', gap: '20px', maxWidth: '520px', width: '100%', margin: '40px auto 0 auto' }}>
             <div>
               <label htmlFor="name-input" style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#9ca3af' }}>
                 Your Name
