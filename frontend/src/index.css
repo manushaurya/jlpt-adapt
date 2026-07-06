@@ -595,6 +595,15 @@ body[data-theme="light"] .agent-explanation-box {
   padding-right: 8px;
 }
 
+#landing-screen {
+  max-width: 520px;
+  width: 100%;
+  margin: auto auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
 /* Beautiful custom scrollbars for bounded panels */
 .quiz-left-panel::-webkit-scrollbar,
 .quiz-right-panel::-webkit-scrollbar,
