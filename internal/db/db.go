@@ -127,6 +127,20 @@ func (db *DB) initSchema() error {
 			recorded_at DATE NOT NULL,
 			source TEXT NOT NULL
 		);`,
+
+		`CREATE TABLE IF NOT EXISTS audio_pool (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			audio_filename TEXT NOT NULL UNIQUE,
+			transcript TEXT NOT NULL,
+			english_translation TEXT NOT NULL,
+			jlpt_level TEXT NOT NULL,
+			difficulty_b REAL NOT NULL
+		);`,
+
+		`CREATE TABLE IF NOT EXISTS downloaded_packs (
+			level_name TEXT PRIMARY KEY,
+			downloaded_at DATETIME DEFAULT CURRENT_TIMESTAMP
+		);`,
 	}
 
 	for _, query := range schema {
