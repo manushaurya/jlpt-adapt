@@ -55,6 +55,54 @@ export default function App() {
   const [mockTimeLeft, setMockTimeLeft] = useState(0);
   const mockTimerRef = useRef(null);
 
+  // Listening Comprehension state
+  const [listeningLevel, setListeningLevel] = useState('N5');
+  const [listeningItem, setListeningItem] = useState(null);
+  const [selectedListeningWords, setSelectedListeningWords] = useState([]);
+  const [listeningSubmitted, setListeningSubmitted] = useState(false);
+  const [listeningFeedback, setListeningFeedback] = useState(null);
+
+  const loadNextListeningItem = async (targetLevel = 'N5') => {
+    setLoading(true);
+    setError(null);
+    setListeningSubmitted(false);
+    setSelectedListeningWords([]);
+    try {
+      const res = await fetch(`http://localhost:8080/listening/next?level=${targetLevel}`);
+      if (res.ok) {
+        const data = await res.json();
+        setListeningItem(data);
+      } else {
+        const errData = await res.json();
+        setError(errData.error || 'Failed to fetch listening item');
+        setListeningItem(null);
+      }
+    } catch (err) {
+      setError('Could not connect to backend server. Make sure Go backend is running.');
+      setListeningItem(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const importListeningWords = async () => {
+    if (!listeningItem || listeningItem.answers.length === 0) return;
+    try {
+      const res = await fetch(`http://localhost:8080/listening/import`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ words: listeningItem.answers })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setListeningFeedback(`Successfully imported ${data.imported} words to your SRS queue!`);
+        setTimeout(() => setListeningFeedback(null), 4000);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   // Progress Explorer state
   const [explorerDomain, setExplorerDomain] = useState('vocab');
   const [explorerStatus, setExplorerStatus] = useState('learning');
@@ -924,6 +972,40 @@ Please break down the vocabulary, kanji, grammar rules, and particle usage to he
             </div>
           </div>
 
+          {/* Listening Comprehension Card */}
+          <div className="domain-result-card" style={{ marginBottom: '24px', borderLeft: '4px solid #f43f5e' }}>
+            <h3 style={{ margin: '0 0 8px 0' }}>🎧 Listening Comprehension Practice</h3>
+            <p style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '16px' }}>
+              Listen to native Japanese speech samples and select the vocabulary words you heard.
+            </p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Target Level</span>
+                <select 
+                  className="input-field" 
+                  style={{ width: '120px', marginBottom: 0, padding: '8px 12px' }}
+                  value={listeningLevel}
+                  onChange={(e) => setListeningLevel(e.target.value)}
+                >
+                  <option value="N5">N5 Listening</option>
+                  <option value="N4">N4 Listening</option>
+                  <option value="N3">N3 Listening</option>
+                  <option value="N2">N2 Listening</option>
+                </select>
+              </div>
+              <button 
+                className="btn btn-primary" 
+                style={{ width: 'auto', padding: '12px 24px', marginTop: '16px', background: '#f43f5e', border: 'none' }}
+                onClick={() => {
+                  setScreen('LISTENING_PRACTICE');
+                  loadNextListeningItem(listeningLevel);
+                }}
+              >
+                Start Listening Practice
+              </button>
+            </div>
+          </div>
+
           {/* Domain progress indicators */}
           <h3 style={{ margin: '24px 0 12px 0' }}>Domain Progress</h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
@@ -1205,6 +1287,188 @@ Please break down the vocabulary, kanji, grammar rules, and particle usage to he
           <button className="btn btn-primary" style={{ marginTop: '32px' }} onClick={() => setScreen('DASHBOARD')}>
             Return to Dashboard
           </button>
+        </section>
+      )}
+
+      {screen === 'LISTENING_PRACTICE' && (
+        <section id="listening-screen" className="animate-fade-in" style={{ width: '100%' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+            <button className="btn" style={{ width: 'auto', padding: '8px 16px', background: 'rgba(255,255,255,0.05)' }} onClick={() => setScreen('DASHBOARD')}>
+              ← Back to Dashboard
+            </button>
+            <span style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>
+              Listening Practice • <strong>{listeningLevel}</strong>
+            </span>
+          </div>
+
+          <h2 style={{ marginBottom: '8px' }}>🎧 Audio Comprehension</h2>
+          <p className="subtitle" style={{ marginBottom: '24px' }}>Listen to the speech sample and click all the Japanese words you can hear.</p>
+
+          {error && (
+            <div style={{ textAlign: 'center', padding: '30px', background: 'rgba(239, 68, 68, 0.05)', borderRadius: '12px', border: '1px solid rgba(239, 68, 68, 0.15)', marginBottom: '20px' }}>
+              <p style={{ color: '#ef4444', marginBottom: '16px', fontSize: '14px' }}>{error}</p>
+              <button 
+                className="btn btn-primary" 
+                style={{ width: 'auto', background: '#f43f5e', border: 'none' }}
+                onClick={async () => {
+                  setLoading(true);
+                  setError(null);
+                  try {
+                    const res = await fetch(`http://localhost:8080/listening/download`, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ level: listeningLevel })
+                    });
+                    if (res.ok) {
+                      loadNextListeningItem(listeningLevel);
+                    } else {
+                      const errTxt = await res.text();
+                      setError(errTxt || 'Package download failed');
+                    }
+                  } catch (err) {
+                    setError('Failed to trigger background package download.');
+                  } finally {
+                    setLoading(false);
+                  }
+                }}
+                disabled={loading}
+              >
+                {loading ? 'Downloading...' : `Download & Install ${listeningLevel} Audio Pack (Free)`}
+              </button>
+            </div>
+          )}
+
+          {listeningItem && (
+            <div className="split-container">
+              {/* Left Panel: Audio Player and Choices */}
+              <div className="quiz-left-panel">
+                <div className="domain-result-card" style={{ marginBottom: '20px', padding: '24px', textAlign: 'center' }}>
+                  <audio 
+                    controls 
+                    src={`http://localhost:8080/${listeningItem.audio_path}`} 
+                    style={{ width: '100%', marginBottom: '12px' }} 
+                  />
+                  <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Click Play to listen to the recording</span>
+                </div>
+
+                <h4 style={{ margin: '20px 0 10px 0' }}>Select the words spoken in the audio:</h4>
+                
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px', marginTop: '12px' }}>
+                  {listeningItem.choices.map((word, idx) => {
+                    const isSelected = selectedListeningWords.includes(word);
+                    const isCorrect = listeningItem.answers.includes(word);
+                    
+                    let btnStyle = {
+                      padding: '12px',
+                      borderRadius: '8px',
+                      border: '1px solid var(--border)',
+                      background: isSelected ? 'rgba(99, 102, 241, 0.15)' : 'rgba(255,255,255,0.02)',
+                      borderColor: isSelected ? 'var(--color-primary)' : 'var(--border)',
+                      color: '#ffffff',
+                      cursor: 'pointer',
+                      fontSize: '14px',
+                      fontWeight: '500',
+                      transition: 'all 0.2s ease',
+                      textAlign: 'center'
+                    };
+
+                    if (listeningSubmitted) {
+                      if (isCorrect) {
+                        btnStyle.background = 'rgba(16, 185, 129, 0.15)';
+                        btnStyle.borderColor = 'var(--color-success)';
+                        btnStyle.color = '#10b981';
+                      } else if (isSelected) {
+                        btnStyle.background = 'rgba(239, 68, 68, 0.15)';
+                        btnStyle.borderColor = 'var(--color-error)';
+                        btnStyle.color = '#ef4444';
+                      } else {
+                        btnStyle.opacity = 0.5;
+                        btnStyle.cursor = 'not-allowed';
+                      }
+                    }
+
+                    return (
+                      <button
+                        key={idx}
+                        style={btnStyle}
+                        onClick={() => {
+                          if (listeningSubmitted) return;
+                          if (isSelected) {
+                            setSelectedListeningWords(prev => prev.filter(w => w !== word));
+                          } else {
+                            setSelectedListeningWords(prev => [...prev, word]);
+                          }
+                        }}
+                      >
+                        {word}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {!listeningSubmitted ? (
+                  <button 
+                    className="btn btn-primary" 
+                    style={{ marginTop: '24px' }} 
+                    disabled={selectedListeningWords.length === 0}
+                    onClick={() => setListeningSubmitted(true)}
+                  >
+                    Submit Choices
+                  </button>
+                ) : (
+                  <button 
+                    className="btn btn-primary" 
+                    style={{ marginTop: '24px' }} 
+                    onClick={() => loadNextListeningItem(listeningLevel)}
+                  >
+                    Next Audio Clip
+                  </button>
+                )}
+              </div>
+
+              {/* Right Panel: Transcription, Explanations, Actions */}
+              <div className="quiz-right-panel">
+                {listeningSubmitted ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                    <div className="domain-result-card" style={{ borderLeft: '4px solid var(--color-success)' }}>
+                      <h4 style={{ margin: '0 0 8px 0' }}>Correct Transcription</h4>
+                      <p style={{ fontSize: '20px', fontWeight: '600', margin: '8px 0' }}>{listeningItem.transcript}</p>
+                      <p style={{ fontSize: '13px', color: 'var(--text-secondary)', fontStyle: 'italic', margin: 0 }}>
+                        "{listeningItem.translation}"
+                      </p>
+                    </div>
+
+                    <div className="domain-result-card">
+                      <h4 style={{ margin: '0 0 10px 0' }}>Spoken Vocabulary Meanings</h4>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        {listeningItem.meanings.map((m, idx) => (
+                          <div key={idx} style={{ fontSize: '13px', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '6px' }}>
+                            📖 {m}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {listeningFeedback && (
+                      <div className="feedback-box feedback-success">{listeningFeedback}</div>
+                    )}
+
+                    <button 
+                      className="btn" 
+                      style={{ background: 'var(--gradient-accent)', color: '#ffffff', border: 'none' }}
+                      onClick={importListeningWords}
+                    >
+                      💡 Import Words to SRS Queue
+                    </button>
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--text-muted)', textAlign: 'center', padding: '20px' }}>
+                    <span>🎧 Play the audio and select the words to reveal the transcripts, translations, meanings, and study card imports!</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </section>
       )}
 
