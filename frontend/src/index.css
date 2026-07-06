@@ -555,7 +555,7 @@ body[data-theme="light"] .agent-explanation-box {
   height: 100%;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow-y: auto;
 }
 
 .split-container {

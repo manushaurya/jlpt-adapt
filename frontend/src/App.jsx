@@ -1305,7 +1305,7 @@ Please break down the vocabulary, kanji, grammar rules, and particle usage to he
       )}
 
       {screen === 'MOCK_EXAM' && mockQueue[currentMockIdx] && (
-        <section id="mock-exam-screen" className="animate-fade-in">
+        <section id="mock-exam-screen" className="animate-fade-in" style={{ paddingBottom: '32px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
             <span style={{ fontSize: '13px', background: 'rgba(59,130,246,0.1)', color: '#93c5fd', padding: '4px 8px', borderRadius: '6px', fontWeight: 600 }}>
               {mockLevel} Mock Exam ({mockQueue[currentMockIdx].domain.toUpperCase()})
