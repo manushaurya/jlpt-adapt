@@ -36,3 +36,7 @@ jlpt-adapt-bin
 *.db-journal
 *.db-wal
 *.db-shm
+
+# Local audio assets
+data/audio/
+data/tmp/
